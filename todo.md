@@ -55,7 +55,16 @@
 - [x] Baca materi dari PowerPoint (72 slide) dan tambahkan 24 pelajaran baru ke database
 
 ## Bug Fix - Latihan & Ujian Tidak Muncul
-- [ ] Investigasi query DB untuk exercises dan assessment
-- [ ] Cek routers.ts procedure untuk exercises
-- [ ] Cek LevelDetail.tsx bagian practice dan assessment tab
-- [ ] Perbaiki bug yang ditemukan
+- [x] Investigasi query DB untuk exercises dan assessment (DB berisi 156 soal, query OK)
+- [x] Cek routers.ts procedure untuk exercises (exercises.getByLevel = publicProcedure, benar)
+- [x] Cek LevelDetail.tsx bagian practice dan assessment tab
+- [x] Perbaiki bug: hapus `enabled: isAuthenticated` dari publicProcedure queries di LevelDetail.tsx
+- [x] Tambahkan login prompt untuk tab latihan/ujian saat belum login
+- [x] Tambahkan 3 test baru untuk verifikasi bug fix (10 test total, semua lulus)
+
+## Update Logo Text
+- [x] Hilangkan tulisan "Jari Aljabar" di NavLogo
+- [x] Tampilkan "MSTech Masagi" sebagai teks utama
+- [x] Tambahkan "PT. Menara Sains dan Teknologi" di bawahnya
+- [x] Update title halaman HTML
+- [x] Cek semua halaman yang hardcode teks logo (hanya ada di konten deskripsi, bukan navbar)

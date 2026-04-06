@@ -68,7 +68,7 @@ export default function Home() {
           <span className="text-indigo-600">Semudah Menghitung Jari!</span>
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-8">
-          Metode Jari Aljabar membantu anak-anak TK hingga SD belajar matematika dengan cara yang menyenangkan, 
+          Metode MSTech Masagi membantu anak-anak TK hingga SD belajar matematika dengan cara yang menyenangkan, 
           interaktif, dan mudah dipahami menggunakan visualisasi jari tangan.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">

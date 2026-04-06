@@ -9,8 +9,8 @@ interface NavLogoProps {
 
 export default function NavLogo({ size = "md", showText = true, className = "" }: NavLogoProps) {
   const heights = { sm: "h-8", md: "h-10", lg: "h-14" };
-  const textSizes = { sm: "text-base", md: "text-xl", lg: "text-2xl" };
-  const subSizes = { sm: "text-[10px]", md: "text-xs", lg: "text-sm" };
+  const textSizes = { sm: "text-sm", md: "text-base", lg: "text-xl" };
+  const subSizes = { sm: "text-[9px]", md: "text-[10px]", lg: "text-xs" };
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
@@ -20,12 +20,12 @@ export default function NavLogo({ size = "md", showText = true, className = "" }
         className={`${heights[size]} w-auto object-contain`}
       />
       {showText && (
-        <div>
-          <span className={`font-bold ${textSizes[size]} text-indigo-700 leading-tight block`}>
-            Jari Aljabar
-          </span>
-          <span className={`${subSizes[size]} text-gray-500 block -mt-0.5`}>
+        <div className="flex flex-col leading-tight">
+          <span className={`font-bold ${textSizes[size]} text-indigo-700`}>
             MSTech Masagi
+          </span>
+          <span className={`${subSizes[size]} text-gray-500`}>
+            PT. Menara Sains dan Teknologi
           </span>
         </div>
       )}

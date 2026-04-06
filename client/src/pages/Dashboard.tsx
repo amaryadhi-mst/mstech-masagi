@@ -60,7 +60,7 @@ export default function Dashboard() {
             <div className="text-5xl">👋</div>
             <div>
               <h1 className="font-game text-2xl">Halo, {user?.name?.split(" ")[0] || "Teman"}!</h1>
-              <p className="font-body text-indigo-100 text-sm">Selamat datang di Jari Aljabar. Yuk lanjutkan belajar!</p>
+              <p className="font-body text-indigo-100 text-sm">Selamat datang di MSTech Masagi. Yuk lanjutkan belajar!</p>
             </div>
           </div>
         </div>
