@@ -132,7 +132,7 @@ export default function LevelDetail() {
     }
   };
 
-  if (authLoading || levelLoading || exLoading) {
+  if (levelLoading || exLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-indigo-50">
         <Loader2 className="h-10 w-10 animate-spin text-indigo-600" />

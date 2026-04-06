@@ -68,3 +68,8 @@
 - [x] Tambahkan "PT. Menara Sains dan Teknologi" di bawahnya
 - [x] Update title halaman HTML
 - [x] Cek semua halaman yang hardcode teks logo (hanya ada di konten deskripsi, bukan navbar)
+
+## Bug Fix - Tab Latihan & Ujian Tidak Tampil
+- [ ] Investigasi LevelDetail.tsx tab latihan dan ujian
+- [ ] Perbaiki rendering konten tab latihan
+- [ ] Perbaiki rendering konten tab ujian
