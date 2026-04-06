@@ -1,10 +1,10 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, BookOpen, Pencil, Plus, Trash2, Upload, Video, FileText, ChevronDown, ChevronUp, Edit2, Check, X } from "lucide-react";
+import { Loader2, BookOpen, Pencil, Plus, Trash2, Upload, Video, FileText, ChevronDown, ChevronUp, Edit2, Check, X, FileSpreadsheet, AlertCircle, CheckCircle2, Download } from "lucide-react";
 import NavLogo from "@/components/NavLogo";
 import { toast } from "sonner";
 
@@ -81,6 +81,98 @@ export default function Teacher() {
   );
 }
 
+// ─── CSV TYPES ───────────────────────────────────────────────────────────────
+type CsvRow = {
+  row: number;
+  question: string;
+  correctAnswer: number;
+  option1: number;
+  option2: number;
+  option3: number;
+  option4: number;
+  hint?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  exerciseType?: 'addition' | 'subtraction' | 'multiplication' | 'division' | 'mixed' | 'story_problem' | 'finger_recognition' | 'comparison';
+  parseError?: string;
+};
+
+type ImportResult = { row: number; success: boolean; error?: string };
+
+// ─── CSV TEMPLATE DOWNLOAD ───────────────────────────────────────────────────
+function downloadCsvTemplate() {
+  const header = "question,correctAnswer,option1,option2,option3,option4,hint,difficulty,exerciseType";
+  const rows = [
+    "3 + 4 = ?,7,7,5,6,8,Tunjukkan 3 jari lalu tambah 4 jari,easy,addition",
+    "10 - 3 = ?,7,7,4,9,2,Mulai dari 10 kurangi 3,easy,subtraction",
+    "5 × 2 = ?,10,10,8,12,6,Lima dua kali,medium,multiplication",
+  ];
+  const csv = [header, ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "template_soal_jari_aljabar.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── CSV PARSER ──────────────────────────────────────────────────────────────
+/** Parse a single CSV line respecting double-quoted fields (RFC 4180 subset). */
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; } // escaped quote
+      else { inQuotes = !inQuotes; }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function parseCsv(text: string): CsvRow[] {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  // Skip header row
+  const dataLines = lines[0].toLowerCase().includes("question") ? lines.slice(1) : lines;
+  return dataLines.map((line, idx) => {
+    const cols = parseCsvLine(line);
+    const [question, correctAnswerRaw, opt1, opt2, opt3, opt4, hint, difficulty, exerciseType] = cols;
+    const correctAnswer = parseFloat(correctAnswerRaw);
+    const option1 = parseFloat(opt1);
+    const option2 = parseFloat(opt2);
+    const option3 = parseFloat(opt3);
+    const option4 = parseFloat(opt4);
+    const errors: string[] = [];
+    if (!question) errors.push("kolom 'question' kosong");
+    if (isNaN(correctAnswer)) errors.push("'correctAnswer' bukan angka");
+    if (isNaN(option1) || isNaN(option2) || isNaN(option3) || isNaN(option4)) errors.push("pilihan jawaban (option1-4) harus angka");
+    const validDifficulties = ['easy', 'medium', 'hard'];
+    const validTypes = ['addition', 'subtraction', 'multiplication', 'division', 'mixed', 'story_problem', 'finger_recognition', 'comparison'];
+    return {
+      row: idx + 1,
+      question: question || "",
+      correctAnswer,
+      option1,
+      option2,
+      option3,
+      option4,
+      hint: hint || undefined,
+      difficulty: (validDifficulties.includes(difficulty) ? difficulty : 'easy') as CsvRow['difficulty'],
+      exerciseType: (validTypes.includes(exerciseType) ? exerciseType : 'mixed') as CsvRow['exerciseType'],
+      parseError: errors.length > 0 ? errors.join("; ") : undefined,
+    };
+  }).filter(r => r.question || !isNaN(r.correctAnswer));
+}
+
 // ─── EXERCISES TAB ────────────────────────────────────────────────────────────
 function ExercisesTab() {
   const { data: levels, isLoading: levelsLoading } = trpc.levels.list.useQuery();
@@ -88,6 +180,66 @@ function ExercisesTab() {
   const [isAssessment, setIsAssessment] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+
+  // CSV Upload state
+  const [showCsvPanel, setShowCsvPanel] = useState(false);
+  const [csvRows, setCsvRows] = useState<CsvRow[]>([]);
+  const [csvFileName, setCsvFileName] = useState("");
+  const [importResults, setImportResults] = useState<ImportResult[] | null>(null);
+  const [importSummary, setImportSummary] = useState<{ successCount: number; totalRows: number } | null>(null);
+  const csvFileRef = useRef<HTMLInputElement>(null);
+
+  const bulkImport = trpc.adminExercises.bulkImportCSV.useMutation({
+    onSuccess: (data) => {
+      setImportResults(data.results);
+      setImportSummary({ successCount: data.successCount, totalRows: data.totalRows });
+      refetch();
+      if (data.successCount === data.totalRows) {
+        toast.success(`✅ ${data.successCount} soal berhasil diimport!`);
+      } else {
+        toast.warning(`⚠️ ${data.successCount}/${data.totalRows} soal berhasil. ${data.totalRows - data.successCount} gagal.`);
+      }
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const handleCsvFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCsvFileName(file.name);
+    setImportResults(null);
+    setImportSummary(null);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      const parsed = parseCsv(text);
+      setCsvRows(parsed);
+    };
+    reader.readAsText(file);
+    // Reset input so same file can be re-selected
+    e.target.value = "";
+  }, []);
+
+  const handleImport = () => {
+    if (!selectedLevelId || csvRows.length === 0) return;
+    const validRows = csvRows.filter(r => !r.parseError);
+    if (validRows.length === 0) { toast.error("Tidak ada baris valid untuk diimport."); return; }
+    bulkImport.mutate({
+      levelId: selectedLevelId,
+      isAssessment,
+      rows: validRows.map(r => ({
+        question: r.question,
+        correctAnswer: r.correctAnswer,
+        option1: r.option1,
+        option2: r.option2,
+        option3: r.option3,
+        option4: r.option4,
+        hint: r.hint,
+        difficulty: r.difficulty,
+        exerciseType: r.exerciseType,
+      })),
+    });
+  };
 
   const { data: exercises, isLoading: exLoading, refetch } = trpc.adminExercises.listByLevel.useQuery(
     { levelId: selectedLevelId!, isAssessment },
@@ -166,16 +318,167 @@ function ExercisesTab() {
             </button>
           </div>
           {selectedLevelId && (
-            <Button
-              onClick={() => setShowAddForm(v => !v)}
-              className="font-body bg-green-600 hover:bg-green-700 ml-auto"
-              size="sm"
-            >
-              <Plus className="mr-1 h-4 w-4" /> Tambah Soal
-            </Button>
+            <div className="flex gap-2 ml-auto">
+              <Button
+                onClick={() => setShowAddForm(v => !v)}
+                className="font-body bg-green-600 hover:bg-green-700"
+                size="sm"
+              >
+                <Plus className="mr-1 h-4 w-4" /> Tambah Soal
+              </Button>
+              <Button
+                onClick={() => { setShowCsvPanel(v => !v); setCsvRows([]); setImportResults(null); setImportSummary(null); }}
+                variant="outline"
+                className="font-body border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                size="sm"
+              >
+                <FileSpreadsheet className="mr-1 h-4 w-4" /> Upload CSV
+              </Button>
+            </div>
           )}
         </div>
       </div>
+
+      {/* CSV Upload Panel */}
+      {showCsvPanel && selectedLevelId && (
+        <div className="bg-indigo-50 rounded-2xl border border-indigo-200 p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-game text-base text-indigo-800">Upload Soal dari CSV</h3>
+              <p className="font-body text-xs text-indigo-600 mt-0.5">Import banyak soal sekaligus menggunakan file CSV.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={downloadCsvTemplate} className="font-body text-xs border-indigo-300 text-indigo-700 hover:bg-indigo-100">
+              <Download className="mr-1 h-3 w-3" /> Download Template
+            </Button>
+          </div>
+
+          {/* Format guide */}
+          <div className="bg-white rounded-xl border border-indigo-100 p-3">
+            <p className="font-body text-xs font-semibold text-gray-700 mb-1">Format kolom CSV:</p>
+            <code className="font-mono text-xs text-indigo-700 bg-indigo-50 px-2 py-1 rounded block overflow-x-auto">
+              question, correctAnswer, option1, option2, option3, option4, hint (opsional), difficulty (easy/medium/hard), exerciseType (addition/subtraction/...)
+            </code>
+            <p className="font-body text-xs text-gray-500 mt-1.5">⚠️ Jawaban benar (<code>correctAnswer</code>) harus sama persis dengan salah satu dari option1–option4.</p>
+          </div>
+
+          {/* File picker */}
+          <div className="flex items-center gap-3">
+            <input ref={csvFileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleCsvFile} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => csvFileRef.current?.click()}
+              className="font-body border-indigo-300 text-indigo-700 hover:bg-indigo-100"
+            >
+              <Upload className="mr-1 h-4 w-4" /> Pilih File CSV
+            </Button>
+            {csvFileName && (
+              <span className="font-body text-sm text-gray-600">
+                <FileSpreadsheet className="inline h-4 w-4 mr-1 text-indigo-500" />{csvFileName}
+                {csvRows.length > 0 && <span className="ml-1 text-indigo-600 font-semibold">({csvRows.length} baris terdeteksi)</span>}
+              </span>
+            )}
+          </div>
+
+          {/* Preview table */}
+          {csvRows.length > 0 && !importResults && (
+            <div>
+              <p className="font-body text-xs font-semibold text-gray-700 mb-2">Preview Data ({csvRows.filter(r => !r.parseError).length} valid, {csvRows.filter(r => r.parseError).length} error):</p>
+              <div className="overflow-x-auto rounded-xl border border-indigo-100">
+                <table className="w-full text-xs font-body">
+                  <thead className="bg-indigo-100 text-indigo-800">
+                    <tr>
+                      <th className="px-3 py-2 text-left">#</th>
+                      <th className="px-3 py-2 text-left">Soal</th>
+                      <th className="px-3 py-2 text-center">Jawaban</th>
+                      <th className="px-3 py-2 text-center">Pilihan</th>
+                      <th className="px-3 py-2 text-center">Kesulitan</th>
+                      <th className="px-3 py-2 text-left">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-indigo-50">
+                    {csvRows.map(r => (
+                      <tr key={r.row} className={r.parseError ? "bg-red-50" : "bg-white"}>
+                        <td className="px-3 py-2 text-gray-400">{r.row}</td>
+                        <td className="px-3 py-2 text-gray-800 max-w-[200px] truncate">{r.question}</td>
+                        <td className="px-3 py-2 text-center font-semibold text-indigo-700">{isNaN(r.correctAnswer) ? "—" : r.correctAnswer}</td>
+                        <td className="px-3 py-2 text-center text-gray-500">{[r.option1, r.option2, r.option3, r.option4].filter(n => !isNaN(n)).join(", ")}</td>
+                        <td className="px-3 py-2 text-center">
+                          <span className={`px-1.5 py-0.5 rounded-full text-xs ${
+                            r.difficulty === 'hard' ? 'bg-red-100 text-red-700' :
+                            r.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-green-100 text-green-700'
+                          }`}>{r.difficulty ?? 'easy'}</span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {r.parseError
+                            ? <span className="flex items-center gap-1 text-red-600"><AlertCircle className="h-3 w-3" />{r.parseError}</span>
+                            : <span className="flex items-center gap-1 text-green-600"><CheckCircle2 className="h-3 w-3" />Valid</span>
+                          }
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Button
+                  onClick={handleImport}
+                  disabled={bulkImport.isPending || csvRows.filter(r => !r.parseError).length === 0}
+                  className="font-body bg-indigo-600 hover:bg-indigo-700"
+                  size="sm"
+                >
+                  {bulkImport.isPending
+                    ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Mengimport...</>
+                    : <><Upload className="h-4 w-4 mr-2" />Import {csvRows.filter(r => !r.parseError).length} Soal Valid</>
+                  }
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => { setCsvRows([]); setCsvFileName(""); }} className="font-body">Reset</Button>
+              </div>
+            </div>
+          )}
+
+          {/* Import results */}
+          {importResults && importSummary && (
+            <div className="space-y-2">
+              <div className={`rounded-xl p-3 flex items-center gap-3 ${
+                importSummary.successCount === importSummary.totalRows ? "bg-green-50 border border-green-200" : "bg-yellow-50 border border-yellow-200"
+              }`}>
+                {importSummary.successCount === importSummary.totalRows
+                  ? <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
+                  : <AlertCircle className="h-5 w-5 text-yellow-600 shrink-0" />
+                }
+                <div>
+                  <p className="font-body text-sm font-semibold text-gray-800">
+                    {importSummary.successCount} dari {importSummary.totalRows} soal berhasil diimport
+                  </p>
+                  {importSummary.successCount < importSummary.totalRows && (
+                    <p className="font-body text-xs text-gray-500 mt-0.5">{importSummary.totalRows - importSummary.successCount} baris gagal — lihat detail di bawah.</p>
+                  )}
+                </div>
+              </div>
+              {importResults.some(r => !r.success) && (
+                <div className="rounded-xl border border-red-100 overflow-hidden">
+                  <div className="bg-red-50 px-3 py-2">
+                    <p className="font-body text-xs font-semibold text-red-700">Baris yang gagal:</p>
+                  </div>
+                  <div className="divide-y divide-red-50">
+                    {importResults.filter(r => !r.success).map(r => (
+                      <div key={r.row} className="flex items-center gap-2 px-3 py-1.5 bg-white">
+                        <AlertCircle className="h-3 w-3 text-red-500 shrink-0" />
+                        <span className="font-body text-xs text-gray-600">Baris {r.row}: {r.error}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <Button variant="outline" size="sm" onClick={() => { setShowCsvPanel(false); setCsvRows([]); setCsvFileName(""); setImportResults(null); setImportSummary(null); }} className="font-body">
+                Tutup
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Add Form */}
       {showAddForm && selectedLevelId && (

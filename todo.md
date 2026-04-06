@@ -86,3 +86,9 @@
 - [x] Frontend: Halaman manajemen soal di portal guru/admin
 - [x] Frontend: Halaman upload materi dan video di portal guru/admin
 - [x] Integrasi S3 untuk upload file materi (PDF, gambar)
+
+## Feature - Bulk Upload Soal dari CSV
+- [x] Backend: tRPC procedure `adminExercises.bulkImportCSV` untuk parse dan insert soal dari CSV
+- [x] Frontend: Tombol "Upload CSV" di tab Kelola Soal dengan template download
+- [x] Frontend: Preview soal sebelum diimport (validasi format CSV)
+- [x] Frontend: Feedback hasil import (berhasil/gagal per baris)

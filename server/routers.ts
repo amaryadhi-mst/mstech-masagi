@@ -416,6 +416,63 @@ export const appRouter = router({
         await db.delete(exercisesTable).where(eq(exercisesTable.id, input.id));
         return { success: true };
       }),
+
+    // Bulk import exercises from parsed CSV rows
+    bulkImportCSV: protectedProcedure
+      .input(z.object({
+        levelId: z.number(),
+        isAssessment: z.boolean().default(false),
+        rows: z.array(z.object({
+          question: z.string().min(1),
+          correctAnswer: z.number(),
+          option1: z.number(),
+          option2: z.number(),
+          option3: z.number(),
+          option4: z.number(),
+          hint: z.string().optional(),
+          difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+          exerciseType: z.enum(['addition', 'subtraction', 'multiplication', 'division', 'mixed', 'story_problem', 'finger_recognition', 'comparison']).optional(),
+        })),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        const db = await getDb();
+        if (!db) throw new Error('Database not available');
+        const { exercises: exercisesTable } = await import('../drizzle/schema');
+
+        const results: { row: number; success: boolean; error?: string }[] = [];
+        let successCount = 0;
+
+        for (let i = 0; i < input.rows.length; i++) {
+          const row = input.rows[i];
+          try {
+            const options = [row.option1, row.option2, row.option3, row.option4];
+            // Ensure correctAnswer is among options
+            if (!options.includes(row.correctAnswer)) {
+              results.push({ row: i + 1, success: false, error: 'Jawaban benar harus ada di salah satu pilihan (option1-option4)' });
+              continue;
+            }
+            await db.insert(exercisesTable).values({
+              levelId: input.levelId,
+              exerciseType: row.exerciseType ?? 'mixed',
+              question: row.question,
+              correctAnswer: row.correctAnswer,
+              options: options,
+              hint: row.hint ?? null,
+              difficulty: row.difficulty ?? 'easy',
+              isAssessment: input.isAssessment,
+              orderIndex: 0,
+            });
+            successCount++;
+            results.push({ row: i + 1, success: true });
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Unknown error';
+            results.push({ row: i + 1, success: false, error: msg });
+          }
+        }
+
+        return { successCount, totalRows: input.rows.length, results };
+      }),
   }),
 
   // ─── FILE UPLOAD ─────────────────────────────────────────────────────────
