@@ -53,3 +53,9 @@
 - [x] Ganti logo di navbar dengan logo MSTech Masagi asli (semua halaman)
 - [x] Update komponen FingerHand: tangan kanan (satuan) di kanan, tangan kiri (puluhan) di kiri dengan flip horizontal
 - [x] Baca materi dari PowerPoint (72 slide) dan tambahkan 24 pelajaran baru ke database
+
+## Bug Fix - Latihan & Ujian Tidak Muncul
+- [ ] Investigasi query DB untuk exercises dan assessment
+- [ ] Cek routers.ts procedure untuk exercises
+- [ ] Cek LevelDetail.tsx bagian practice dan assessment tab
+- [ ] Perbaiki bug yang ditemukan

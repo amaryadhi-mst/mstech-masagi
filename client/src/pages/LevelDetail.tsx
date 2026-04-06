@@ -4,15 +4,16 @@ import { trpc } from "@/lib/trpc";
 import { Link, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import FingerHand, { DualHand } from "@/components/FingerHand";
-import { ArrowLeft, ArrowRight, CheckCircle, XCircle, Loader2, BookOpen, Pencil, Trophy, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle, XCircle, Loader2, BookOpen, Pencil, Trophy, Star, Lock } from "lucide-react";
 import { toast } from "sonner";
+import { getLoginUrl } from "@/const";
 
 type Tab = "learn" | "practice" | "assessment";
 
 export default function LevelDetail() {
   const { id } = useParams<{ id: string }>();
   const levelId = parseInt(id || "1");
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const [tab, setTab] = useState<Tab>("learn");
   const [lessonIdx, setLessonIdx] = useState(0);
   const [exerciseIdx, setExerciseIdx] = useState(0);
@@ -26,9 +27,12 @@ export default function LevelDetail() {
   const [assessmentResult, setAssessmentResult] = useState<any>(null);
   const startTime = useRef<number>(Date.now());
 
-  const { data: levelData, isLoading: levelLoading } = trpc.levels.getById.useQuery({ id: levelId }, { enabled: isAuthenticated });
-  const { data: exercises, isLoading: exLoading } = trpc.exercises.getByLevel.useQuery({ levelId, isAssessment: false }, { enabled: isAuthenticated });
+  // levels.getById and exercises.getByLevel are publicProcedures - no auth needed
+  const { data: levelData, isLoading: levelLoading } = trpc.levels.getById.useQuery({ id: levelId });
+  const { data: exercises, isLoading: exLoading } = trpc.exercises.getByLevel.useQuery({ levelId, isAssessment: false });
+  // assessment.getQuestions is protectedProcedure - requires auth
   const { data: assessmentQuestions } = trpc.assessment.getQuestions.useQuery({ levelId }, { enabled: isAuthenticated && tab === "assessment" });
+  // progress is protectedProcedure - requires auth
   const { data: progress } = trpc.progress.getByLevel.useQuery({ levelId }, { enabled: isAuthenticated });
 
   const submitExercise = trpc.exercises.submit.useMutation();
@@ -128,7 +132,7 @@ export default function LevelDetail() {
     }
   };
 
-  if (levelLoading || exLoading) {
+  if (authLoading || levelLoading || exLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-indigo-50">
         <Loader2 className="h-10 w-10 animate-spin text-indigo-600" />
@@ -259,7 +263,18 @@ export default function LevelDetail() {
         {/* ─── PRACTICE TAB ──────────────────────────────────────── */}
         {tab === "practice" && (
           <div>
-            {exercises === undefined || exercises.length === 0 ? (
+            {!isAuthenticated ? (
+              <div className="text-center py-12">
+                <div className="text-5xl mb-4">🔒</div>
+                <h3 className="font-game text-xl text-gray-700 mb-2">Login untuk Mulai Latihan</h3>
+                <p className="font-body text-sm text-gray-500 mb-6">Kamu perlu login terlebih dahulu untuk mengerjakan soal latihan dan menyimpan progresmu.</p>
+                <a href={getLoginUrl()}>
+                  <Button className="font-body bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-2xl">
+                    <Lock className="h-4 w-4 mr-2" /> Login Sekarang
+                  </Button>
+                </a>
+              </div>
+            ) : exercises === undefined || exercises.length === 0 ? (
               <div className="text-center py-12">
                 <div className="text-5xl mb-3">✏️</div>
                 <p className="font-body text-gray-500">Belum ada soal latihan untuk level ini.</p>
@@ -289,7 +304,18 @@ export default function LevelDetail() {
         {/* ─── ASSESSMENT TAB ────────────────────────────────────── */}
         {tab === "assessment" && (
           <div>
-            {assessmentSubmitted && assessmentResult ? (
+            {!isAuthenticated ? (
+              <div className="text-center py-12">
+                <div className="text-5xl mb-4">🔒</div>
+                <h3 className="font-game text-xl text-gray-700 mb-2">Login untuk Mengikuti Ujian</h3>
+                <p className="font-body text-sm text-gray-500 mb-6">Kamu perlu login terlebih dahulu untuk mengikuti ujian dan naik level.</p>
+                <a href={getLoginUrl()}>
+                  <Button className="font-body bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-2xl">
+                    <Lock className="h-4 w-4 mr-2" /> Login Sekarang
+                  </Button>
+                </a>
+              </div>
+            ) : assessmentSubmitted && assessmentResult ? (
               <AssessmentResult
                 result={assessmentResult}
                 onRetry={() => { setAssessmentSubmitted(false); setAssessmentAnswers({}); setAssessmentResult(null); }}

@@ -95,11 +95,49 @@ describe("badges.list", () => {
 });
 
 describe("exercises.getByLevel", () => {
-  it("returns exercises for a level", async () => {
-    const ctx = createPublicContext();
+  it("returns exercises for a level WITHOUT authentication (publicProcedure)", async () => {
+    // Bug fix: exercises.getByLevel must work without auth (publicProcedure)
+    // Previously the frontend was blocking this with enabled: isAuthenticated
+    const ctx = createPublicContext(); // unauthenticated context
     const caller = appRouter.createCaller(ctx);
     const result = await caller.exercises.getByLevel({ levelId: 1, isAssessment: false });
     expect(Array.isArray(result)).toBe(true);
+    // If DB is available, should return actual exercises
+    if (result.length > 0) {
+      expect(result[0]).toHaveProperty("id");
+      expect(result[0]).toHaveProperty("question");
+      expect(result[0]).toHaveProperty("correctAnswer");
+      expect(result[0].isAssessment).toBe(false);
+    }
+  });
+
+  it("returns assessment questions for a level WITHOUT authentication", async () => {
+    const ctx = createPublicContext();
+    const caller = appRouter.createCaller(ctx);
+    // exercises.getByLevel with isAssessment=true should also work as public
+    const result = await caller.exercises.getByLevel({ levelId: 1, isAssessment: true });
+    expect(Array.isArray(result)).toBe(true);
+    if (result.length > 0) {
+      expect(result[0].isAssessment).toBe(true);
+    }
+  });
+
+  it("levels.getById works WITHOUT authentication (publicProcedure)", async () => {
+    // Bug fix: levels.getById must work without auth (publicProcedure)
+    // The procedure may throw "Level not found" if DB has no data in test env
+    const ctx = createPublicContext();
+    const caller = appRouter.createCaller(ctx);
+    try {
+      const result = await caller.levels.getById({ id: 1 });
+      // If DB available, should return level data
+      expect(result).toHaveProperty("id");
+      expect(result).toHaveProperty("name");
+    } catch (err: any) {
+      // Acceptable: DB not available or level doesn't exist in test env
+      // The key point is that it does NOT throw UNAUTHORIZED
+      expect(err.message).not.toContain("UNAUTHORIZED");
+      expect(err.message).not.toContain("Unauthorized");
+    }
   });
 });
 
