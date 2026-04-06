@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// CDN URLs for cartoon finger images (1-10)
+// CDN URLs for cartoon finger images - RIGHT hand (satuan, 0-10)
 const FINGER_IMAGES: Record<number, string> = {
   0:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka10jarialjabarkartun_b06e135b.png", // kepalan = 0 fingers
   1:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka1jarialjabarkartun_ee499597.png",
@@ -13,6 +13,23 @@ const FINGER_IMAGES: Record<number, string> = {
   8:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka8jarialjabarkartun_0e7a4dea.png",
   9:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka9jarialjabarkartun_2d18ca66.png",
   10: "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka10jarialjabarkartun_b06e135b.png",
+};
+
+// CDN URLs for LEFT hand (puluhan) images — dedicated left-hand cartoon images
+// Key = digit puluhan (1-9) or tens value (10-90) mapped to the correct left-hand image
+// The uploaded images represent: 10=1 jari kiri, 20=2 jari kiri, ..., 100=kepalan kiri
+const LEFT_FINGER_IMAGES: Record<number, string> = {
+  0:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_100_d19e39ab.png", // kepalan = 0 puluhan
+  1:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_10_ce7669cf.png",  // 1 jari kiri = 10
+  2:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_20_fc394dd3.png",  // 2 jari kiri = 20
+  3:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_30_8e0c0ad3.png",  // 3 jari kiri = 30
+  4:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_40_df270d11.png",  // 4 jari kiri = 40
+  5:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_50_42176b6c.png",  // 5 jari kiri = 50
+  6:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_60_c0ca5c03.png",  // 6 jari kiri = 60
+  7:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_70_e76f0f92.png",  // 7 jari kiri = 70
+  8:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_80_eed7129c.png",  // 8 jari kiri = 80
+  9:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_90_2cf8ab5c.png",  // 9 jari kiri = 90
+  10: "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/puluhan_100_d19e39ab.png", // 10 jari kiri = 100
 };
 
 // Fist image (0 fingers = closed hand)
@@ -34,8 +51,8 @@ const TEXT_SIZE = {
 
 interface FingerHandProps {
   number: number; // 0-10
-  /** "right" = satuan (jari kanan, tampil normal)
-   *  "left"  = puluhan (jari kiri, tampil mirror/flip horizontal) */
+  /** "right" = satuan (jari kanan, gambar tangan kanan)
+   *  "left"  = puluhan (jari kiri, gambar tangan kiri khusus) */
   hand?: "left" | "right";
   size?: "xs" | "sm" | "md" | "lg";
   showLabel?: boolean;
@@ -53,7 +70,11 @@ export default function FingerHand({
 }: FingerHandProps) {
   const [visible, setVisible] = useState(!animated);
   const n = Math.min(10, Math.max(0, number));
-  const imgSrc = n === 0 ? FIST_IMAGE : (FINGER_IMAGES[n] || FIST_IMAGE);
+
+  // Use dedicated left-hand images for puluhan, right-hand images for satuan
+  const imgSrc = hand === "left"
+    ? (LEFT_FINGER_IMAGES[n] || LEFT_FINGER_IMAGES[0])
+    : (n === 0 ? FIST_IMAGE : (FINGER_IMAGES[n] || FIST_IMAGE));
 
   useEffect(() => {
     if (animated) {
@@ -63,14 +84,10 @@ export default function FingerHand({
     }
   }, [number, animated]);
 
-  // Left hand = puluhan → flip image horizontally (scaleX(-1))
-  const flipStyle = hand === "left" ? { transform: "scaleX(-1)" } : {};
-
   return (
     <div className={`flex flex-col items-center ${className}`}>
       <div
         className={`${SIZE_MAP[size]} transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
-        style={flipStyle}
       >
         <img
           src={imgSrc}
@@ -90,9 +107,9 @@ export default function FingerHand({
 
 // ─── DUAL HAND for two-digit numbers & multiplication ──────────────
 interface DualHandProps {
-  /** leftNumber: puluhan (0-9) — displayed on LEFT side, image flipped */
+  /** leftNumber: puluhan (0-9) — displayed on LEFT side, uses left-hand images */
   leftNumber: number;
-  /** rightNumber: satuan (0-9) — displayed on RIGHT side, image normal */
+  /** rightNumber: satuan (0-9) — displayed on RIGHT side, uses right-hand images */
   rightNumber: number;
   size?: "xs" | "sm" | "md" | "lg";
   showCalculation?: boolean;
@@ -122,7 +139,7 @@ export function DualHand({
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="flex items-end gap-8">
-        {/* LEFT hand = puluhan (flipped) */}
+        {/* LEFT hand = puluhan (dedicated left-hand image) */}
         <div className="flex flex-col items-center gap-1">
           <FingerHand
             number={leftNumber}
@@ -205,7 +222,7 @@ export function NumberDisplay({ number, size = "md", showLabel = true }: NumberD
     );
   }
 
-  // Two-digit: left hand (puluhan, flipped) + right hand (satuan)
+  // Two-digit: left hand (puluhan, dedicated left images) + right hand (satuan)
   return (
     <DualHand
       leftNumber={puluhan}

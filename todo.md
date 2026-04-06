@@ -73,3 +73,7 @@
 - [x] Investigasi LevelDetail.tsx tab latihan dan ujian
 - [x] Perbaiki rendering konten tab latihan
 - [x] Perbaiki rendering konten tab ujian
+
+## Update - Gambar Jari Kiri Puluhan
+- [x] Upload gambar jari kiri puluhan (10-100) ke CDN
+- [x] Ganti lambang puluhan di aplikasi dengan gambar jari kiri kartun baru

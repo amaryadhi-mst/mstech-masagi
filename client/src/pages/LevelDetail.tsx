@@ -344,18 +344,25 @@ function LessonContent({ lesson, levelCode }: { lesson: any; levelCode: string }
   return (
     <div className="space-y-4">
       {/* Finger formation demo */}
-      {lesson.lessonType === "finger_formation" && content?.numbers && (
-        <div>
-          <h3 className="font-game text-lg text-gray-700 mb-4">Formasi Jari</h3>
-          <div className="flex flex-wrap gap-6 justify-center">
-            {(content.numbers as number[]).map((n: number) => (
-              <div key={n} className="flex flex-col items-center">
-                <FingerHand number={n} size="md" animated />
-              </div>
-            ))}
+      {lesson.lessonType === "finger_formation" && content?.numbers && (() => {
+        // Detect if this is a left-hand (puluhan) lesson from the title
+        const isLeftHand = /kiri|puluhan/i.test(lesson.title || "");
+        return (
+          <div>
+            <h3 className="font-game text-lg text-gray-700 mb-4">Formasi Jari</h3>
+            <div className="flex flex-wrap gap-6 justify-center">
+              {(content.numbers as number[]).map((n: number) => (
+                <div key={n} className="flex flex-col items-center gap-1">
+                  <FingerHand number={n} hand={isLeftHand ? "left" : "right"} size="md" animated showLabel={false} />
+                  <span className="font-game text-sm font-bold text-indigo-700">
+                    {isLeftHand ? n * 10 : n}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Multiplication dual hand */}
       {lesson.lessonType === "multiplication" && content?.examples && (
