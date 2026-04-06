@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS `badges` (`id` int AUTO_INCREMENT NOT NULL, `code` varchar(50) NOT NULL, `name` varchar(100) NOT NULL, `description` text, `icon` varchar(10) NOT NULL, `color` varchar(20) DEFAULT '#fbbf24', `condition` json, `pointsReward` int NOT NULL DEFAULT 50, `isActive` boolean NOT NULL DEFAULT true, `createdAt` timestamp NOT NULL DEFAULT (now()), CONSTRAINT `badges_id` PRIMARY KEY(`id`), CONSTRAINT `badges_code_unique` UNIQUE(`code`))",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 22YnMS7YR7mEKqo.05397a46ce3a --database joDZadEKJgnUZfFizasuiE --execute CREATE TABLE IF NOT EXISTS `badges` (`id` int AUTO_INCREMENT NOT NULL, `code` varchar(50) NOT NULL, `name` varchar(100) NOT NULL, `description` text, `icon` varchar(10) NOT NULL, `color` varchar(20) DEFAULT '#fbbf24', `condition` json, `pointsReward` int NOT NULL DEFAULT 50, `isActive` boolean NOT NULL DEFAULT true, `createdAt` timestamp NOT NULL DEFAULT (now()), CONSTRAINT `badges_id` PRIMARY KEY(`id`), CONSTRAINT `badges_code_unique` UNIQUE(`code`))",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 2082
+}

@@ -43,16 +43,18 @@
 }
 
 :root {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-600);
-  --sidebar-primary-foreground: var(--color-blue-50);
+  --primary: oklch(0.55 0.22 270);
+  --primary-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.55 0.22 270);
+  --sidebar-primary-foreground: oklch(1 0 0);
   --chart-1: var(--color-blue-300);
   --chart-2: var(--color-blue-500);
   --chart-3: var(--color-blue-600);
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
+  --radius: 0.75rem;
+  --font-game: 'Fredoka One', cursive;
+  --font-body: 'Nunito', sans-serif;
   --background: oklch(1 0 0);
   --foreground: oklch(0.235 0.015 65);
   --card: oklch(1 0 0);
@@ -119,7 +121,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Nunito', sans-serif;
   }
+  .font-game { font-family: 'Fredoka One', cursive; }
+  .font-body { font-family: 'Nunito', sans-serif; }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [type="button"]:not(:disabled),
@@ -175,3 +180,86 @@
     }
   }
 }
+/* ─── Game UI Animations ─────────────────────────────────────────── */
+@keyframes bounce-in {
+  0% { transform: scale(0.9); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes float-up {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+  70% { box-shadow: 0 0 0 12px rgba(99, 102, 241, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+}
+
+.animate-bounce-in { animation: bounce-in 0.3s ease; }
+.animate-shake { animation: shake 0.4s ease; }
+.animate-float { animation: float-up 3s ease-in-out infinite; }
+.animate-pulse-ring { animation: pulse-ring 1.5s ease infinite; }
+
+/* ─── Level Card ─────────────────────────────────────────────────── */
+.level-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.level-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(99, 102, 241, 0.2);
+}
+
+/* ─── Answer Button ──────────────────────────────────────────────── */
+.answer-btn {
+  transition: all 0.15s ease;
+}
+.answer-btn:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+.answer-btn.correct {
+  background: #dcfce7 !important;
+  border-color: #22c55e !important;
+  color: #15803d !important;
+  animation: bounce-in 0.3s ease;
+}
+.answer-btn.wrong {
+  background: #fee2e2 !important;
+  border-color: #ef4444 !important;
+  color: #dc2626 !important;
+  animation: shake 0.4s ease;
+}
+
+/* ─── Finger Hand ─────────────────────────────────────────────────── */
+.finger {
+  border-radius: 50% 50% 30% 30%;
+  transition: all 0.3s ease;
+}
+.finger.up {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.5);
+}
+.finger.down {
+  background: linear-gradient(135deg, #e5e7eb, #d1d5db);
+}
+
+/* ─── Badge Card ─────────────────────────────────────────────────── */
+.badge-card {
+  transition: transform 0.2s ease;
+}
+.badge-card:hover {
+  transform: scale(1.05);
+}
+
+/* ─── Scrollbar ───────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #818cf8; }

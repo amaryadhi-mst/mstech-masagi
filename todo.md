@@ -1,0 +1,48 @@
+# Jari Aljabar - MSTech Masagi TODO
+
+## Database & Backend
+- [x] Schema: levels, lessons, exercises, user_progress, badges, user_badges tables
+- [x] Schema: videos, extra_exercises, other_subject_materials tables
+- [x] Schema: student_profiles, parent_profiles, schools, teacher_materials, teacher_exercises
+- [x] Schema: exercise_attempts table
+- [x] Run migration SQL
+- [x] db.ts: all query helpers
+- [x] routers.ts: levels, lessons, exercises, progress, assessment, badges
+- [x] routers.ts: videos, extra exercises, teacher portal, admin, biodata
+- [x] Seed data: 8 levels (TK1-TK3, SD1-SD5)
+- [x] Seed data: lessons per level
+- [x] Seed data: practice exercises per level
+- [x] Seed data: assessment exercises per level
+- [x] Seed data: badges (14 badges)
+- [x] Seed data: 6 tutorial videos
+
+## Frontend Pages
+- [x] index.css: game/fun theme with custom fonts (Fredoka One + Nunito)
+- [x] App.tsx: all routes
+- [x] Home.tsx: landing page with features
+- [x] Learn.tsx: level list with TK/SD sections
+- [x] LevelDetail.tsx: lesson + practice + assessment tabs
+- [x] FingerHand component: visual finger display
+- [x] Badges.tsx: badges collection page
+- [x] Videos.tsx: video tutorials with YouTube player
+- [x] Admin.tsx: admin panel (users, schools, videos)
+- [x] Teacher.tsx: teacher portal (materials, exercises)
+- [x] Dashboard.tsx: user dashboard with stats and progress
+
+## Features
+- [x] Multi-role: admin, teacher, school_manager, user
+- [x] Progress tracking per level
+- [x] Badge/achievement system (14 badges)
+- [x] Point system
+- [x] Level-up exam (70% passing score)
+- [x] Finger visualization for numbers 1-10
+- [x] Dual-hand multiplication visualization (6-9)
+- [x] Story problems in exercises
+- [x] Video tutorials
+- [x] Teacher custom materials/exercises
+- [x] Vitest tests (8 tests passing)
+
+## Bug Fixes
+- [x] Fix @import CSS error - moved Google Fonts to index.html
+- [x] Fix TypeScript errors in Learn.tsx
+- [x] Fix getLoginUrl() usage
