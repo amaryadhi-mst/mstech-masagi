@@ -70,6 +70,6 @@
 - [x] Cek semua halaman yang hardcode teks logo (hanya ada di konten deskripsi, bukan navbar)
 
 ## Bug Fix - Tab Latihan & Ujian Tidak Tampil
-- [ ] Investigasi LevelDetail.tsx tab latihan dan ujian
-- [ ] Perbaiki rendering konten tab latihan
-- [ ] Perbaiki rendering konten tab ujian
+- [x] Investigasi LevelDetail.tsx tab latihan dan ujian
+- [x] Perbaiki rendering konten tab latihan
+- [x] Perbaiki rendering konten tab ujian
