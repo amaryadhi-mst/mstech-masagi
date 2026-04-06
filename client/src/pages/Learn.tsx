@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { getLoginUrl } from "@/const";
 import { Lock, CheckCircle, ArrowRight, Loader2, Star } from "lucide-react";
+import NavLogo from "@/components/NavLogo";
 
 const LEVEL_COLORS: Record<string, string> = {
   TK1: "from-pink-400 to-rose-500",
@@ -47,9 +48,8 @@ export default function Learn() {
       {/* Navbar */}
       <nav className="bg-white border-b border-indigo-100 shadow-sm sticky top-0 z-50">
         <div className="container flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl">🖐️</span>
-            <span className="font-game text-xl text-indigo-700">Jari Aljabar</span>
+          <Link href="/">
+            <NavLogo size="md" />
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/dashboard"><Button variant="ghost" size="sm" className="font-body">Dashboard</Button></Link>

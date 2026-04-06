@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { getLoginUrl } from "@/const";
 import { Loader2, Lock } from "lucide-react";
+import NavLogo from "@/components/NavLogo";
 
 export default function Badges() {
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -24,9 +25,8 @@ export default function Badges() {
     <div className="min-h-screen bg-gradient-to-b from-indigo-50 to-white">
       <nav className="bg-white border-b border-indigo-100 shadow-sm sticky top-0 z-50">
         <div className="container flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl">🖐️</span>
-            <span className="font-game text-xl text-indigo-700">Jari Aljabar</span>
+          <Link href="/">
+            <NavLogo size="md" />
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/dashboard"><Button variant="ghost" size="sm" className="font-body">Dashboard</Button></Link>

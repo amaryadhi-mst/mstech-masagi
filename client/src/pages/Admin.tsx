@@ -5,6 +5,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Users, School, Video, Plus, Trash2, CheckCircle, XCircle, Shield } from "lucide-react";
+import NavLogo from "@/components/NavLogo";
 import { toast } from "sonner";
 
 type AdminTab = "users" | "schools" | "videos";
@@ -30,9 +31,8 @@ export default function Admin() {
     <div className="min-h-screen bg-gray-50">
       <nav className="bg-white border-b shadow-sm sticky top-0 z-50">
         <div className="container flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl">🖐️</span>
-            <span className="font-game text-xl text-indigo-700">Jari Aljabar</span>
+          <Link href="/">
+            <NavLogo size="md" />
           </Link>
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-red-500" />

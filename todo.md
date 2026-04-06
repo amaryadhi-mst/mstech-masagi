@@ -46,3 +46,10 @@
 - [x] Fix @import CSS error - moved Google Fonts to index.html
 - [x] Fix TypeScript errors in Learn.tsx
 - [x] Fix getLoginUrl() usage
+
+## Update - Aset & Materi PPT
+- [x] Upload gambar jari kartun (1-10) ke CDN
+- [x] Upload logo MSTech Masagi ke CDN
+- [x] Ganti logo di navbar dengan logo MSTech Masagi asli (semua halaman)
+- [x] Update komponen FingerHand: tangan kanan (satuan) di kanan, tangan kiri (puluhan) di kiri dengan flip horizontal
+- [x] Baca materi dari PowerPoint (72 slide) dan tambahkan 24 pelajaran baru ke database

@@ -1,7 +1,41 @@
 import { useEffect, useState } from "react";
 
+// CDN URLs for cartoon finger images (1-10)
+const FINGER_IMAGES: Record<number, string> = {
+  0:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka10jarialjabarkartun_b06e135b.png", // kepalan = 0 fingers
+  1:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka1jarialjabarkartun_ee499597.png",
+  2:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka2jarialjabarkartun_140d0d70.png",
+  3:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka3jarialjabarkartun_bcdacd9e.png",
+  4:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka4jarialjabarkartun_6ce927ae.png",
+  5:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka5jarialjabarkartun_9a86b2d5.png",
+  6:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka6jarialjabarkartun_8b5e1d0c.png",
+  7:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka7jarialjabarkartun_55c2379a.png",
+  8:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka8jarialjabarkartun_0e7a4dea.png",
+  9:  "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka9jarialjabarkartun_2d18ca66.png",
+  10: "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka10jarialjabarkartun_b06e135b.png",
+};
+
+// Fist image (0 fingers = closed hand)
+const FIST_IMAGE = "https://d2xsxph8kpxj0f.cloudfront.net/310419663031207655/joDZadEKJgnUZfFizasuiE/Lambangangka10jarialjabarkartun_b06e135b.png";
+
+const SIZE_MAP = {
+  xs: "w-12 h-12",
+  sm: "w-16 h-16",
+  md: "w-24 h-24",
+  lg: "w-32 h-32",
+};
+
+const TEXT_SIZE = {
+  xs: "text-xs",
+  sm: "text-sm",
+  md: "text-base",
+  lg: "text-lg",
+};
+
 interface FingerHandProps {
   number: number; // 0-10
+  /** "right" = satuan (jari kanan, tampil normal)
+   *  "left"  = puluhan (jari kiri, tampil mirror/flip horizontal) */
   hand?: "left" | "right";
   size?: "xs" | "sm" | "md" | "lg";
   showLabel?: boolean;
@@ -9,35 +43,17 @@ interface FingerHandProps {
   className?: string;
 }
 
-// Finger patterns for numbers 0-10 (right hand: thumb=0, index=1, middle=2, ring=3, pinky=4)
-// true = finger up
-const FINGER_PATTERNS: Record<number, boolean[]> = {
-  0:  [false, false, false, false, false],
-  1:  [false, true,  false, false, false],
-  2:  [false, true,  true,  false, false],
-  3:  [false, true,  true,  true,  false],
-  4:  [false, true,  true,  true,  true ],
-  5:  [true,  true,  true,  true,  true ],
-  6:  [true,  true,  false, false, false],
-  7:  [true,  true,  true,  false, false],
-  8:  [true,  true,  true,  true,  false],
-  9:  [true,  true,  true,  true,  true ],
-  10: [false, false, false, false, false], // fist / both hands
-};
-
-const SIZES = {
-  xs: { finger: "w-3 h-7", palm: "w-16 h-7", gap: "gap-0.5", text: "text-xs" },
-  sm: { finger: "w-4 h-9", palm: "w-20 h-8", gap: "gap-1", text: "text-sm" },
-  md: { finger: "w-6 h-12", palm: "w-28 h-10", gap: "gap-1.5", text: "text-base" },
-  lg: { finger: "w-8 h-16", palm: "w-36 h-12", gap: "gap-2", text: "text-lg" },
-};
-
-export default function FingerHand({ number, hand = "right", size = "md", showLabel = true, animated = false, className = "" }: FingerHandProps) {
+export default function FingerHand({
+  number,
+  hand = "right",
+  size = "md",
+  showLabel = true,
+  animated = false,
+  className = "",
+}: FingerHandProps) {
   const [visible, setVisible] = useState(!animated);
-  const sz = SIZES[size];
-  const pattern = FINGER_PATTERNS[Math.min(10, Math.max(0, number))] || FINGER_PATTERNS[0];
-  // For left hand, reverse the pattern
-  const fingers = hand === "left" ? [...pattern].reverse() : pattern;
+  const n = Math.min(10, Math.max(0, number));
+  const imgSrc = n === 0 ? FIST_IMAGE : (FINGER_IMAGES[n] || FIST_IMAGE);
 
   useEffect(() => {
     if (animated) {
@@ -47,91 +63,108 @@ export default function FingerHand({ number, hand = "right", size = "md", showLa
     }
   }, [number, animated]);
 
+  // Left hand = puluhan → flip image horizontally (scaleX(-1))
+  const flipStyle = hand === "left" ? { transform: "scaleX(-1)" } : {};
+
   return (
     <div className={`flex flex-col items-center ${className}`}>
-      <div className={`flex flex-col items-center ${visible ? "opacity-100" : "opacity-0"} transition-opacity duration-300`}>
-        {/* Fingers */}
-        <div className={`flex ${sz.gap} mb-1`}>
-          {fingers.map((up, i) => (
-            <div
-              key={i}
-              className={`finger ${sz.finger} ${up ? "up" : "down"} ${animated && up ? "animate-bounce-in" : ""}`}
-              style={{ animationDelay: animated ? `${i * 60}ms` : "0ms" }}
-            />
-          ))}
-        </div>
-        {/* Palm */}
-        <div className={`${sz.palm} rounded-b-2xl rounded-t-sm`} style={{
-          background: "linear-gradient(135deg, #fde68a, #fbbf24)",
-          boxShadow: "0 4px 12px rgba(251, 191, 36, 0.3)"
-        }} />
+      <div
+        className={`${SIZE_MAP[size]} transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+        style={flipStyle}
+      >
+        <img
+          src={imgSrc}
+          alt={`Jari ${hand === "left" ? "kiri" : "kanan"} angka ${n}`}
+          className="w-full h-full object-contain drop-shadow-md"
+          draggable={false}
+        />
       </div>
       {showLabel && (
-        <div className={`font-game ${sz.text} text-indigo-700 mt-2 font-bold`}>{number}</div>
+        <div className={`font-game ${TEXT_SIZE[size]} text-indigo-700 mt-1 font-bold`}>
+          {n}
+        </div>
       )}
     </div>
   );
 }
 
-// ─── DUAL HAND for multiplication ──────────────────────────────────
+// ─── DUAL HAND for two-digit numbers & multiplication ──────────────
 interface DualHandProps {
-  leftNumber: number;  // 6-10
-  rightNumber: number; // 6-10
-  size?: "sm" | "md" | "lg";
+  /** leftNumber: puluhan (0-9) — displayed on LEFT side, image flipped */
+  leftNumber: number;
+  /** rightNumber: satuan (0-9) — displayed on RIGHT side, image normal */
+  rightNumber: number;
+  size?: "xs" | "sm" | "md" | "lg";
   showCalculation?: boolean;
+  /** When true, shows the full two-digit number display (e.g. 23 = 2 puluhan + 3 satuan) */
+  showTwoDigit?: boolean;
 }
 
-export function DualHand({ leftNumber, rightNumber, size = "md", showCalculation = false }: DualHandProps) {
-  // MSTech Masagi method: for 6-9 × 6-9
-  // Left hand: raise (leftNumber - 5) fingers
-  // Right hand: raise (rightNumber - 5) fingers
+export function DualHand({
+  leftNumber,
+  rightNumber,
+  size = "md",
+  showCalculation = false,
+  showTwoDigit = false,
+}: DualHandProps) {
+  // MSTech Masagi multiplication method: for 6-9 × 6-9
   const leftUp = Math.max(0, leftNumber - 5);
   const rightUp = Math.max(0, rightNumber - 5);
   const leftDown = 5 - leftUp;
   const rightDown = 5 - rightUp;
-
-  // Calculation: (leftUp + rightUp) × 10 + (leftDown × rightDown)
   const tens = (leftUp + rightUp) * 10;
   const ones = leftDown * rightDown;
   const result = tens + ones;
 
-  const sz = SIZES[size];
-
-  const renderHand = (upCount: number, isLeft: boolean) => {
-    const fingers = Array.from({ length: 5 }, (_, i) => {
-      if (isLeft) return i < upCount; // left: up fingers from left
-      else return i >= (5 - upCount); // right: up fingers from right
-    });
-
-    return (
-      <div className="flex flex-col items-center">
-        <div className={`flex ${sz.gap} mb-1`}>
-          {fingers.map((up, i) => (
-            <div key={i} className={`finger ${sz.finger} ${up ? "up" : "down"}`} />
-          ))}
-        </div>
-        <div className={`${sz.palm} rounded-b-2xl rounded-t-sm`} style={{
-          background: "linear-gradient(135deg, #fde68a, #fbbf24)",
-          boxShadow: "0 4px 12px rgba(251, 191, 36, 0.3)"
-        }} />
-      </div>
-    );
-  };
+  // For two-digit display mode: leftNumber = puluhan digit, rightNumber = satuan digit
+  const twoDigitValue = leftNumber * 10 + rightNumber;
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="flex items-end gap-6">
+      <div className="flex items-end gap-8">
+        {/* LEFT hand = puluhan (flipped) */}
         <div className="flex flex-col items-center gap-1">
-          {renderHand(leftUp, true)}
-          <span className="text-xs font-body text-gray-500">{leftNumber} (kiri)</span>
+          <FingerHand
+            number={leftNumber}
+            hand="left"
+            size={size}
+            showLabel={false}
+            animated
+          />
+          <span className="text-xs font-body text-purple-600 font-semibold">
+            {showTwoDigit ? `${leftNumber} puluhan` : `${leftNumber} (kiri)`}
+          </span>
         </div>
-        <div className="font-game text-2xl text-indigo-600 pb-4">×</div>
+
+        {/* Operator */}
+        <div className="font-game text-2xl text-indigo-600 pb-6">
+          {showTwoDigit ? "+" : "×"}
+        </div>
+
+        {/* RIGHT hand = satuan (normal) */}
         <div className="flex flex-col items-center gap-1">
-          {renderHand(rightUp, false)}
-          <span className="text-xs font-body text-gray-500">{rightNumber} (kanan)</span>
+          <FingerHand
+            number={rightNumber}
+            hand="right"
+            size={size}
+            showLabel={false}
+            animated
+          />
+          <span className="text-xs font-body text-indigo-600 font-semibold">
+            {showTwoDigit ? `${rightNumber} satuan` : `${rightNumber} (kanan)`}
+          </span>
         </div>
       </div>
-      {showCalculation && (
+
+      {showTwoDigit && (
+        <div className="bg-indigo-50 rounded-2xl p-3 text-center w-full">
+          <div className="font-game text-2xl text-indigo-800 font-bold">
+            = {twoDigitValue}
+          </div>
+        </div>
+      )}
+
+      {showCalculation && !showTwoDigit && (
         <div className="bg-indigo-50 rounded-2xl p-3 text-center w-full">
           <div className="font-game text-sm text-indigo-700 mb-1">
             Jari naik: ({leftUp} + {rightUp}) × 10 = {tens}
@@ -145,5 +178,40 @@ export function DualHand({ leftNumber, rightNumber, size = "md", showCalculation
         </div>
       )}
     </div>
+  );
+}
+
+// ─── SINGLE NUMBER DISPLAY (auto-split into puluhan + satuan) ──────
+interface NumberDisplayProps {
+  number: number; // 0-99
+  size?: "xs" | "sm" | "md" | "lg";
+  showLabel?: boolean;
+}
+
+export function NumberDisplay({ number, size = "md", showLabel = true }: NumberDisplayProps) {
+  const n = Math.min(99, Math.max(0, number));
+  const puluhan = Math.floor(n / 10);
+  const satuan = n % 10;
+
+  if (n <= 10) {
+    // Single hand (right hand = satuan)
+    return (
+      <div className="flex flex-col items-center">
+        <FingerHand number={n} hand="right" size={size} showLabel={showLabel} animated />
+        {showLabel && n > 0 && (
+          <div className="text-xs font-body text-gray-500 mt-1">Tangan kanan</div>
+        )}
+      </div>
+    );
+  }
+
+  // Two-digit: left hand (puluhan, flipped) + right hand (satuan)
+  return (
+    <DualHand
+      leftNumber={puluhan}
+      rightNumber={satuan}
+      size={size}
+      showTwoDigit={showLabel}
+    />
   );
 }

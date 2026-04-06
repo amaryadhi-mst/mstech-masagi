@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getLoginUrl } from "@/const";
 import { Link } from "wouter";
-import { Star, BookOpen, Award, Video, Users, ChevronRight, Sparkles, Calculator, Brain } from "lucide-react";
+import { BookOpen, Award, Video, Users, ChevronRight, Sparkles, Calculator, Brain } from "lucide-react";
+import NavLogo from "@/components/NavLogo";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -33,13 +34,7 @@ export default function Home() {
       {/* Navbar */}
       <nav className="bg-white/80 backdrop-blur-sm border-b border-indigo-100 sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-3xl">🖐️</span>
-            <div>
-              <span className="font-bold text-xl text-indigo-700">Jari Aljabar</span>
-              <span className="text-xs text-gray-500 block -mt-1">MSTech Masagi</span>
-            </div>
-          </div>
+          <NavLogo size="md" />
           <div className="flex items-center gap-3">
             {isAuthenticated ? (
               <>
@@ -208,8 +203,7 @@ export default function Home() {
       <footer className="bg-gray-900 text-gray-400 py-8">
         <div className="max-w-6xl mx-auto px-4 text-center">
           <div className="flex items-center justify-center gap-2 mb-3">
-            <span className="text-2xl">🖐️</span>
-            <span className="text-white font-bold">Jari Aljabar</span>
+            <NavLogo size="sm" className="brightness-0 invert" />
           </div>
           <p className="text-sm">© 2024 MSTech Masagi. Platform Belajar Matematika untuk Anak Indonesia.</p>
         </div>
