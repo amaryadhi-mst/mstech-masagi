@@ -2,11 +2,14 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import multer from "multer";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { storagePut } from "../storage";
+import { sdk } from "./sdk";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -35,6 +38,27 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+
+  // File upload endpoint for teacher/admin materials
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+  app.post("/api/upload/material", upload.single("file"), async (req: any, res: any) => {
+    try {
+      // Verify session
+      let user: any;
+      try { user = await sdk.authenticateRequest(req); } catch { return res.status(403).json({ error: 'Unauthorized' }); }
+      if (!user || !['admin', 'teacher'].includes(user.role)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+      if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+      const ext = req.file.originalname.split('.').pop()?.toLowerCase() || 'bin';
+      const key = `materials/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { url } = await storagePut(key, req.file.buffer, req.file.mimetype);
+      return res.json({ url, key, filename: req.file.originalname });
+    } catch (err: any) {
+      console.error('[Upload] Error:', err);
+      return res.status(500).json({ error: err.message || 'Upload failed' });
+    }
+  });
   // tRPC API
   app.use(
     "/api/trpc",

@@ -491,18 +491,7 @@ function ExerciseCard({ exercise, exerciseIdx, totalExercises, selectedAnswer, f
           )}
         </div>
 
-        {/* Finger visual */}
-        {exercise.operand1 !== null && exercise.operand1 !== undefined && exercise.operand1 <= 10 && (
-          <div className="flex justify-center gap-6 mb-6">
-            <FingerHand number={exercise.operand1} size="sm" animated />
-            {exercise.operand2 !== null && exercise.operand2 !== undefined && exercise.operator && (
-              <>
-                <div className="font-game text-3xl text-indigo-600 self-center">{exercise.operator}</div>
-                <FingerHand number={exercise.operand2} size="sm" animated />
-              </>
-            )}
-          </div>
-        )}
+        {/* Finger visual removed - only show question and answer options */}
 
         {/* Options */}
         <div className="grid grid-cols-2 gap-3">

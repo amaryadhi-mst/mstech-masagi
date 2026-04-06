@@ -321,6 +321,115 @@ export const appRouter = router({
       }),
   }),
 
+  // ─── ADMIN EXERCISE MANAGEMENT ─────────────────────────────────────────
+  adminExercises: router({
+    // List all exercises for a level (admin/teacher)
+    listByLevel: protectedProcedure
+      .input(z.object({ levelId: z.number(), isAssessment: z.boolean().optional() }))
+      .query(async ({ ctx, input }) => {
+        if (!['admin', 'teacher', 'school_manager'].includes(ctx.user.role)) throw new Error('Forbidden');
+        const db = await getDb();
+        if (!db) return [];
+        const { exercises: exercisesTable } = await import('../drizzle/schema');
+        let q = db.select().from(exercisesTable).where(eq(exercisesTable.levelId, input.levelId));
+        const results = await q.orderBy(asc(exercisesTable.orderIndex));
+        if (input.isAssessment !== undefined) return results.filter(e => e.isAssessment === input.isAssessment);
+        return results;
+      }),
+
+    // Add a new exercise
+    add: protectedProcedure
+      .input(z.object({
+        levelId: z.number(),
+        lessonId: z.number().optional(),
+        exerciseType: z.enum(['addition', 'subtraction', 'multiplication', 'division', 'mixed', 'story_problem', 'finger_recognition', 'comparison']),
+        question: z.string().min(1),
+        operand1: z.number().optional(),
+        operand2: z.number().optional(),
+        operator: z.string().optional(),
+        correctAnswer: z.number(),
+        options: z.array(z.number()).optional(),
+        hint: z.string().optional(),
+        storyContext: z.string().optional(),
+        difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+        isAssessment: z.boolean().optional(),
+        orderIndex: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        const db = await getDb();
+        if (!db) throw new Error('Database not available');
+        const { exercises: exercisesTable } = await import('../drizzle/schema');
+        await db.insert(exercisesTable).values({
+          levelId: input.levelId,
+          lessonId: input.lessonId,
+          exerciseType: input.exerciseType,
+          question: input.question,
+          operand1: input.operand1,
+          operand2: input.operand2,
+          operator: input.operator,
+          correctAnswer: input.correctAnswer,
+          options: input.options ?? null,
+          hint: input.hint,
+          storyContext: input.storyContext,
+          difficulty: input.difficulty ?? 'easy',
+          isAssessment: input.isAssessment ?? false,
+          orderIndex: input.orderIndex ?? 0,
+        });
+        return { success: true };
+      }),
+
+    // Update an exercise
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        question: z.string().min(1).optional(),
+        operand1: z.number().optional(),
+        operand2: z.number().optional(),
+        operator: z.string().optional(),
+        correctAnswer: z.number().optional(),
+        options: z.array(z.number()).optional(),
+        hint: z.string().optional(),
+        storyContext: z.string().optional(),
+        difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
+        isAssessment: z.boolean().optional(),
+        orderIndex: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        const db = await getDb();
+        if (!db) throw new Error('Database not available');
+        const { exercises: exercisesTable } = await import('../drizzle/schema');
+        const { id, ...rest } = input;
+        await db.update(exercisesTable).set(rest).where(eq(exercisesTable.id, id));
+        return { success: true };
+      }),
+
+    // Delete an exercise
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        const db = await getDb();
+        if (!db) throw new Error('Database not available');
+        const { exercises: exercisesTable } = await import('../drizzle/schema');
+        await db.delete(exercisesTable).where(eq(exercisesTable.id, input.id));
+        return { success: true };
+      }),
+  }),
+
+  // ─── FILE UPLOAD ─────────────────────────────────────────────────────────
+  upload: router({
+    // Get a presigned upload URL for material files
+    getUploadUrl: protectedProcedure
+      .input(z.object({ filename: z.string(), contentType: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        // Return a server-side upload endpoint URL
+        return { uploadEndpoint: '/api/upload/material', filename: input.filename, contentType: input.contentType };
+      }),
+  }),
+
   // ─── TEACHER PORTAL ──────────────────────────────────────────────────────
   teacher: router({
     getMaterials: protectedProcedure.query(async ({ ctx }) => {

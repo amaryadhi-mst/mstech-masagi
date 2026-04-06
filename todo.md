@@ -77,3 +77,12 @@
 ## Update - Gambar Jari Kiri Puluhan
 - [x] Upload gambar jari kiri puluhan (10-100) ke CDN
 - [x] Ganti lambang puluhan di aplikasi dengan gambar jari kiri kartun baru
+
+## Update - Penyederhanaan Latihan & Fitur Guru/Admin
+- [x] Hapus tampilan gambar jari dari tab Latihan (hanya tampilkan soal + pilihan jawaban)
+- [x] Backend: tRPC procedures CRUD soal (tambah, edit, hapus) untuk guru/admin
+- [x] Backend: tRPC procedures upload materi (lesson content) untuk guru/admin
+- [x] Backend: tRPC procedures upload/manage video untuk guru/admin
+- [x] Frontend: Halaman manajemen soal di portal guru/admin
+- [x] Frontend: Halaman upload materi dan video di portal guru/admin
+- [x] Integrasi S3 untuk upload file materi (PDF, gambar)
