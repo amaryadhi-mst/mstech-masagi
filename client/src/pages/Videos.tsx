@@ -32,6 +32,7 @@ export default function Videos() {
           <div className="flex items-center gap-2">
             <Link href="/dashboard"><Button variant="ghost" size="sm" className="font-body">Dashboard</Button></Link>
             <Link href="/learn"><Button variant="ghost" size="sm" className="font-body">Belajar</Button></Link>
+            <Link href="/materi"><Button variant="ghost" size="sm" className="font-body">Materi</Button></Link>
           </div>
         </div>
       </nav>
