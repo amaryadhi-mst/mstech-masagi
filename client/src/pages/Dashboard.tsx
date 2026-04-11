@@ -45,6 +45,7 @@ export default function Dashboard() {
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/learn"><Button variant="ghost" size="sm" className="font-body">Belajar</Button></Link>
+            <Link href="/materi"><Button variant="ghost" size="sm" className="font-body">Materi</Button></Link>
             <Link href="/videos"><Button variant="ghost" size="sm" className="font-body">Video</Button></Link>
             <Link href="/badges"><Button variant="ghost" size="sm" className="font-body">Badge</Button></Link>
             {stats?.role === 'admin' && <Link href="/admin"><Button variant="ghost" size="sm" className="font-body text-red-600">Admin</Button></Link>}

@@ -53,6 +53,7 @@ export default function Learn() {
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/dashboard"><Button variant="ghost" size="sm" className="font-body">Dashboard</Button></Link>
+            <Link href="/materi"><Button variant="ghost" size="sm" className="font-body">Materi</Button></Link>
             <Link href="/videos"><Button variant="ghost" size="sm" className="font-body">Video</Button></Link>
             <Link href="/badges"><Button variant="ghost" size="sm" className="font-body">Badge</Button></Link>
           </div>

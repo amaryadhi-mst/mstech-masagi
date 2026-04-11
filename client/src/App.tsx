@@ -12,6 +12,7 @@ import Badges from "./pages/Badges";
 import Videos from "./pages/Videos";
 import Admin from "./pages/Admin";
 import Teacher from "./pages/Teacher";
+import Materi from "./pages/Materi";
 
 function Router() {
   return (
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/videos" component={Videos} />
       <Route path="/admin" component={Admin} />
       <Route path="/teacher" component={Teacher} />
+      <Route path="/materi" component={Materi} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

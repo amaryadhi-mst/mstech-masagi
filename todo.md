@@ -92,3 +92,10 @@
 - [x] Frontend: Tombol "Upload CSV" di tab Kelola Soal dengan template download
 - [x] Frontend: Preview soal sebelum diimport (validasi format CSV)
 - [x] Frontend: Feedback hasil import (berhasil/gagal per baris)
+
+## Feature - Halaman Materi untuk Siswa
+- [ ] Backend: tRPC procedure `materials.getAll` untuk siswa mengakses materi yang diupload guru
+- [ ] Frontend: Halaman Materi.tsx dengan viewer in-app (PDF iframe, gambar) tanpa tombol download
+- [ ] Frontend: Proteksi file - disable klik kanan, sembunyikan URL asli, blokir download
+- [ ] Frontend: Tambahkan link navigasi "Materi" di navbar/menu utama
+- [ ] Frontend: Tampilkan materi per level/kategori

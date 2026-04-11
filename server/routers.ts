@@ -476,6 +476,50 @@ export const appRouter = router({
   }),
 
   // ─── FILE UPLOAD ─────────────────────────────────────────────────────────
+  // Student-facing materials list (approved materials visible to all logged-in users)
+  materials: router({
+    // Returns a short-lived token (5 min) for viewing a specific material in iframe
+    getViewToken: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new Error('Database unavailable');
+        const rows = await db.select().from(teacherMaterials)
+          .where(and(eq(teacherMaterials.id, input.id), eq(teacherMaterials.isActive, true)));
+        if (!rows.length) throw new Error('Material not found');
+        // Create a signed token: base64(id:userId:expiry:hmac)
+        const expiry = Date.now() + 5 * 60 * 1000; // 5 minutes
+        const secret = process.env.JWT_SECRET || 'fallback-secret';
+        const payload = `${input.id}:${ctx.user.id}:${expiry}`;
+        const crypto = await import('crypto');
+        const hmac = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+        const token = Buffer.from(`${payload}:${hmac}`).toString('base64url');
+        return { token, fileType: rows[0].fileType };
+      }),
+    getAll: protectedProcedure
+      .input(z.object({
+        subject: z.string().optional(),
+        gradeLevel: z.string().optional(),
+      }).optional())
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) return [];
+        let query = db.select({
+          id: teacherMaterials.id,
+          title: teacherMaterials.title,
+          description: teacherMaterials.description,
+          subject: teacherMaterials.subject,
+          gradeLevel: teacherMaterials.gradeLevel,
+          fileType: teacherMaterials.fileType,
+          fileSize: teacherMaterials.fileSize,
+          createdAt: teacherMaterials.createdAt,
+        }).from(teacherMaterials)
+          .where(eq(teacherMaterials.isActive, true));
+        const rows = await query.orderBy(desc(teacherMaterials.createdAt));
+        return rows;
+      }),
+  }),
+
   upload: router({
     // Get a presigned upload URL for material files
     getUploadUrl: protectedProcedure
@@ -514,7 +558,7 @@ export const appRouter = router({
         if (!["teacher", "admin"].includes(ctx.user.role)) throw new Error("Forbidden");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-        await db.insert(teacherMaterials).values({ ...input, schoolId: 1, uploadedBy: ctx.user.id });
+        await db.insert(teacherMaterials).values({ ...input, schoolId: 1, uploadedBy: ctx.user.id, status: 'approved' });
         return { success: true };
       }),
     getExercises: protectedProcedure.query(async ({ ctx }) => {
