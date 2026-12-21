@@ -19,6 +19,7 @@ export default function LevelDetail() {
   const [exerciseIdx, setExerciseIdx] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
+  const [correctAnswer, setCorrectAnswer] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [answered, setAnswered] = useState(0);
   const [showResult, setShowResult] = useState(false);
@@ -42,6 +43,7 @@ export default function LevelDetail() {
 
   const lessons = levelData?.lessons || [];
   const currentLesson = lessons[lessonIdx];
+  const completedLessons = Math.min(progress?.lessonsCompleted ?? 0, lessons.length);
   const currentExercise = exercises?.[exerciseIdx];
   const totalExercises = exercises?.length || 0;
 
@@ -50,6 +52,7 @@ export default function LevelDetail() {
     setExerciseIdx(0);
     setSelectedAnswer(null);
     setFeedback(null);
+    setCorrectAnswer(null);
     setScore(0);
     setAnswered(0);
     setShowResult(false);
@@ -57,23 +60,24 @@ export default function LevelDetail() {
   }, [tab]);
 
   const handleAnswerSelect = async (answer: number) => {
-    if (selectedAnswer !== null || !currentExercise) return;
+    if (selectedAnswer !== null || !currentExercise || submitExercise.isPending) return;
     setSelectedAnswer(answer);
-    const isCorrect = answer === currentExercise.correctAnswer;
-    setFeedback(isCorrect ? "correct" : "wrong");
+    setFeedback(null);
+    setCorrectAnswer(null);
 
     const timeSpentMs = Date.now() - startTime.current;
 
     try {
       const result = await submitExercise.mutateAsync({
         exerciseId: currentExercise.id,
-        levelId,
         userAnswer: answer,
-        correctAnswer: currentExercise.correctAnswer,
         timeSpentMs,
       });
 
-      if (isCorrect) {
+      // The server grades the answer and returns the real verdict and key.
+      setCorrectAnswer(result.correctAnswer);
+      setFeedback(result.isCorrect ? "correct" : "wrong");
+      if (result.isCorrect) {
         setScore(s => s + 1);
         toast.success(result.message, { duration: 1500 });
       } else {
@@ -82,6 +86,9 @@ export default function LevelDetail() {
       setAnswered(a => a + 1);
     } catch (e) {
       console.error(e);
+      // Allow the student to retry if saving the attempt failed.
+      setSelectedAnswer(null);
+      toast.error("Gagal mengirim jawaban. Periksa koneksi lalu coba lagi.");
     }
   };
 
@@ -90,6 +97,7 @@ export default function LevelDetail() {
       setExerciseIdx(i => i + 1);
       setSelectedAnswer(null);
       setFeedback(null);
+      setCorrectAnswer(null);
       startTime.current = Date.now();
     } else {
       setShowResult(true);
@@ -99,18 +107,26 @@ export default function LevelDetail() {
   const handleLessonComplete = async () => {
     if (!currentLesson) return;
     try {
-      await completeLesson.mutateAsync({ levelId, lessonId: currentLesson.id, pointsEarned: currentLesson.pointsReward });
-      utils.progress.getByLevel.invalidate({ levelId });
-      utils.userStats.get.invalidate();
-      toast.success(`Pelajaran selesai! +${currentLesson.pointsReward} poin 🎉`);
+      const result = await completeLesson.mutateAsync({ lessonId: currentLesson.id });
+      await Promise.all([
+        utils.progress.getByLevel.invalidate({ levelId }),
+        utils.progress.getAll.invalidate(),
+        utils.userStats.get.invalidate(),
+      ]);
+      if (result.alreadyCompleted) {
+        toast.info("Pelajaran ini sudah selesai. Tidak ada poin tambahan.");
+      } else {
+        toast.success(`Pelajaran selesai! +${result.pointsEarned} poin 🎉`);
+      }
       if (lessonIdx < lessons.length - 1) {
         setLessonIdx(i => i + 1);
-      } else {
+      } else if (!result.alreadyCompleted) {
         toast.success("Semua pelajaran selesai! Coba latihan sekarang! 🎯");
         setTab("practice");
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      toast.error(e?.message || "Gagal menyimpan progres pelajaran");
     }
   };
 
@@ -119,7 +135,6 @@ export default function LevelDetail() {
     const answers = assessmentQuestions.map(q => ({
       exerciseId: q.id,
       userAnswer: assessmentAnswers[q.id] ?? -1,
-      correctAnswer: q.correctAnswer,
     }));
     try {
       const result = await submitAssessment.mutateAsync({ levelId, answers });
@@ -247,9 +262,16 @@ export default function LevelDetail() {
                         </Button>
                         <Button
                           onClick={handleLessonComplete}
-                          className="font-body bg-indigo-600 hover:bg-indigo-700"
+                          disabled={completeLesson.isPending || lessonIdx < completedLessons || lessonIdx > completedLessons}
+                          className="font-body bg-indigo-600 hover:bg-indigo-700 disabled:opacity-70"
                         >
-                          {lessonIdx < lessons.length - 1 ? "Selesai & Lanjut" : "Selesai! Ke Latihan"} <ArrowRight className="ml-2 h-4 w-4" />
+                          {lessonIdx < completedLessons
+                            ? "Pelajaran Sudah Selesai"
+                            : lessonIdx > completedLessons
+                              ? "Selesaikan Pelajaran Sebelumnya"
+                              : lessonIdx < lessons.length - 1
+                                ? "Selesai & Lanjut"
+                                : "Selesai! Ke Latihan"} <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                       </div>
                     </div>
@@ -284,7 +306,7 @@ export default function LevelDetail() {
               <PracticeResult
                 score={score}
                 total={totalExercises}
-                onRetry={() => { setExerciseIdx(0); setSelectedAnswer(null); setFeedback(null); setScore(0); setAnswered(0); setShowResult(false); startTime.current = Date.now(); }}
+                onRetry={() => { setExerciseIdx(0); setSelectedAnswer(null); setFeedback(null); setCorrectAnswer(null); setScore(0); setAnswered(0); setShowResult(false); startTime.current = Date.now(); }}
                 onAssessment={() => setTab("assessment")}
               />
             ) : (
@@ -294,6 +316,7 @@ export default function LevelDetail() {
                 totalExercises={totalExercises}
                 selectedAnswer={selectedAnswer}
                 feedback={feedback}
+                correctAnswer={correctAnswer}
                 onSelect={handleAnswerSelect}
                 onNext={handleNextExercise}
               />
@@ -448,19 +471,17 @@ function LessonContent({ lesson, levelCode }: { lesson: any; levelCode: string }
 }
 
 // ─── EXERCISE CARD ────────────────────────────────────────────────────────────
-function ExerciseCard({ exercise, exerciseIdx, totalExercises, selectedAnswer, feedback, onSelect, onNext }: {
+function ExerciseCard({ exercise, exerciseIdx, totalExercises, selectedAnswer, feedback, correctAnswer, onSelect, onNext }: {
   exercise: any;
   exerciseIdx: number;
   totalExercises: number;
   selectedAnswer: number | null;
   feedback: "correct" | "wrong" | null;
+  correctAnswer: number | null;
   onSelect: (ans: number) => void;
   onNext: () => void;
 }) {
-  const options = exercise.options as number[] | null;
-  const displayOptions = options && options.length > 0
-    ? options
-    : generateOptions(exercise.correctAnswer);
+  const displayOptions = (exercise.options as number[] | null) ?? [];
 
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-indigo-100 overflow-hidden">
@@ -497,8 +518,8 @@ function ExerciseCard({ exercise, exerciseIdx, totalExercises, selectedAnswer, f
         <div className="grid grid-cols-2 gap-3">
           {displayOptions.map((opt: number) => {
             let cls = "answer-btn";
-            if (selectedAnswer !== null) {
-              if (opt === exercise.correctAnswer) cls += " correct";
+            if (selectedAnswer !== null && correctAnswer !== null) {
+              if (opt === correctAnswer) cls += " correct";
               else if (opt === selectedAnswer) cls += " wrong";
             }
             return (
@@ -514,19 +535,26 @@ function ExerciseCard({ exercise, exerciseIdx, totalExercises, selectedAnswer, f
           })}
         </div>
 
+        {/* Waiting for the server verdict */}
+        {selectedAnswer !== null && feedback === null && (
+          <p className="mt-4 text-center font-body text-sm text-gray-500 flex items-center justify-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" /> Memeriksa jawaban...
+          </p>
+        )}
+
         {/* Feedback */}
-        {feedback && (
+        {feedback && correctAnswer !== null && (
           <div className={`mt-4 rounded-2xl p-3 flex items-center gap-3 ${feedback === "correct" ? "bg-green-50" : "bg-red-50"}`}>
             {feedback === "correct" ? (
-              <><CheckCircle className="h-5 w-5 text-green-600" /><span className="font-body text-sm text-green-700">Benar! Jawaban: {exercise.correctAnswer}</span></>
+              <><CheckCircle className="h-5 w-5 text-green-600" /><span className="font-body text-sm text-green-700">Benar! Jawaban: {correctAnswer}</span></>
             ) : (
-              <><XCircle className="h-5 w-5 text-red-600" /><span className="font-body text-sm text-red-700">Kurang tepat. Jawaban benar: {exercise.correctAnswer}</span></>
+              <><XCircle className="h-5 w-5 text-red-600" /><span className="font-body text-sm text-red-700">Kurang tepat. Jawaban benar: {correctAnswer}</span></>
             )}
           </div>
         )}
 
         {/* Next button */}
-        {selectedAnswer !== null && (
+        {selectedAnswer !== null && feedback !== null && correctAnswer !== null && (
           <Button onClick={onNext} className="w-full mt-4 font-body bg-indigo-600 hover:bg-indigo-700">
             {exerciseIdx < totalExercises - 1 ? "Soal Berikutnya" : "Lihat Hasil"} <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
@@ -534,17 +562,6 @@ function ExerciseCard({ exercise, exerciseIdx, totalExercises, selectedAnswer, f
       </div>
     </div>
   );
-}
-
-function generateOptions(correct: number): number[] {
-  const opts = new Set<number>([correct]);
-  while (opts.size < 4) {
-    const delta = Math.floor(Math.random() * 5) + 1;
-    const sign = Math.random() > 0.5 ? 1 : -1;
-    const val = correct + sign * delta;
-    if (val >= 0) opts.add(val);
-  }
-  return Array.from(opts).sort(() => Math.random() - 0.5);
 }
 
 // ─── PRACTICE RESULT ─────────────────────────────────────────────────────────
@@ -596,7 +613,7 @@ function AssessmentForm({ questions, answers, onAnswer, onSubmit, isSubmitting }
 
       <div className="space-y-6">
         {questions.map((q: any, idx: number) => {
-          const opts = (q.options as number[] | null) || generateOptions(q.correctAnswer);
+          const opts = (q.options as number[] | null) ?? [];
           return (
             <div key={q.id} className="bg-white rounded-2xl border border-gray-200 p-5">
               <div className="font-body text-sm text-gray-500 mb-2">Soal {idx + 1}</div>
@@ -636,16 +653,23 @@ function AssessmentForm({ questions, answers, onAnswer, onSubmit, isSubmitting }
 
 // ─── ASSESSMENT RESULT ────────────────────────────────────────────────────────
 function AssessmentResult({ result, onRetry, onLearn }: { result: any; onRetry: () => void; onLearn: () => void }) {
+  const passedOverall = Boolean(result.passed || result.alreadyPassed);
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-indigo-100 p-8 text-center">
-      <div className="text-6xl mb-4">{result.passed ? "🎉" : "💪"}</div>
-      <h2 className="font-game text-3xl text-gray-800 mb-2">{result.passed ? "Selamat! Kamu Lulus!" : "Belum Lulus"}</h2>
-      <div className={`font-game text-6xl mb-3 ${result.passed ? "text-green-600" : "text-orange-500"}`}>{result.score}%</div>
+      <div className="text-6xl mb-4">{passedOverall ? "🎉" : "💪"}</div>
+      <h2 className="font-game text-3xl text-gray-800 mb-2">
+        {result.passed ? "Selamat! Kamu Lulus!" : result.alreadyPassed ? "Level Ini Sudah Lulus" : "Belum Lulus"}
+      </h2>
+      <div className={`font-game text-6xl mb-3 ${passedOverall ? "text-green-600" : "text-orange-500"}`}>{result.score}%</div>
       <p className="font-body text-gray-600 mb-2">{result.correct} dari {result.total} soal benar</p>
       <p className="font-body text-sm text-gray-500 mb-6">{result.message}</p>
-      {result.passed ? (
+      {passedOverall ? (
         <div className="bg-green-50 rounded-2xl p-4 mb-6">
-          <p className="font-body text-green-700 text-sm">🎊 Level berikutnya sudah terbuka! Teruskan semangat belajarmu!</p>
+          <p className="font-body text-green-700 text-sm">
+            {result.passed
+              ? "🎊 Level berikutnya sudah terbuka! Teruskan semangat belajarmu!"
+              : `🎊 Level ini tetap selesai dengan nilai terbaik ${result.bestScore}%. Progresmu tidak berkurang.`}
+          </p>
         </div>
       ) : (
         <div className="bg-orange-50 rounded-2xl p-4 mb-6">

@@ -139,7 +139,7 @@ function parseCsvLine(line: string): string[] {
 }
 
 function parseCsv(text: string): CsvRow[] {
-  const lines = text.trim().split(/\r?\n/);
+  const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/).filter(line => line.trim() !== "");
   if (lines.length < 2) return [];
   // Skip header row
   const dataLines = lines[0].toLowerCase().includes("question") ? lines.slice(1) : lines;
@@ -155,6 +155,9 @@ function parseCsv(text: string): CsvRow[] {
     if (!question) errors.push("kolom 'question' kosong");
     if (isNaN(correctAnswer)) errors.push("'correctAnswer' bukan angka");
     if (isNaN(option1) || isNaN(option2) || isNaN(option3) || isNaN(option4)) errors.push("pilihan jawaban (option1-4) harus angka");
+    if (!isNaN(correctAnswer) && ![option1, option2, option3, option4].some(n => isNaN(n)) && ![option1, option2, option3, option4].includes(correctAnswer)) {
+      errors.push("'correctAnswer' harus sama dengan salah satu option1-option4");
+    }
     const validDifficulties = ['easy', 'medium', 'hard'];
     const validTypes = ['addition', 'subtraction', 'multiplication', 'division', 'mixed', 'story_problem', 'finger_recognition', 'comparison'];
     return {
@@ -256,7 +259,21 @@ function ExercisesTab() {
 
   const handleAdd = () => {
     if (!selectedLevelId || !form.question || form.correctAnswer === "") return;
-    const opts = form.options.map(Number).filter(n => !isNaN(n) && n !== 0);
+    const correctAnswer = Number(form.correctAnswer);
+    const rawOpts = form.options.map(v => String(v).trim()).filter(v => v !== "").map(Number);
+    if (!Number.isFinite(correctAnswer) || rawOpts.some(n => !Number.isFinite(n))) {
+      toast.error("Jawaban dan pilihan harus berupa angka yang valid.");
+      return;
+    }
+    const opts = Array.from(new Set(rawOpts));
+    if (opts.length > 0 && opts.length < 2) {
+      toast.error("Isi minimal dua pilihan jawaban yang berbeda, atau kosongkan semua pilihan.");
+      return;
+    }
+    if (opts.length >= 2 && !opts.includes(correctAnswer)) {
+      toast.error("Jawaban benar harus ada di salah satu pilihan jawaban.");
+      return;
+    }
     addEx.mutate({
       levelId: selectedLevelId,
       exerciseType: form.exerciseType,
@@ -264,7 +281,7 @@ function ExercisesTab() {
       operand1: form.operand1 ? Number(form.operand1) : undefined,
       operand2: form.operand2 ? Number(form.operand2) : undefined,
       operator: form.operator || undefined,
-      correctAnswer: Number(form.correctAnswer),
+      correctAnswer,
       options: opts.length >= 2 ? opts : undefined,
       hint: form.hint || undefined,
       difficulty: form.difficulty,
@@ -275,15 +292,29 @@ function ExercisesTab() {
 
   const handleUpdate = (id: number) => {
     if (!editForm || editForm.correctAnswer === "") return;
-    const opts = (editForm.options || []).map(Number).filter((n: number) => !isNaN(n) && n !== 0);
+    const correctAnswer = Number(editForm.correctAnswer);
+    const rawOpts: number[] = (editForm.options || []).map((v: any) => String(v).trim()).filter((v: string) => v !== "").map((v: string) => Number(v));
+    if (!Number.isFinite(correctAnswer) || rawOpts.some((n: number) => !Number.isFinite(n))) {
+      toast.error("Jawaban dan pilihan harus berupa angka yang valid.");
+      return;
+    }
+    const opts: number[] = Array.from(new Set<number>(rawOpts));
+    if (opts.length > 0 && opts.length < 2) {
+      toast.error("Isi minimal dua pilihan jawaban yang berbeda, atau kosongkan semua pilihan.");
+      return;
+    }
+    if (opts.length >= 2 && !opts.includes(correctAnswer)) {
+      toast.error("Jawaban benar harus ada di salah satu pilihan jawaban.");
+      return;
+    }
     updateEx.mutate({
       id,
       question: editForm.question,
       operand1: editForm.operand1 ? Number(editForm.operand1) : undefined,
       operand2: editForm.operand2 ? Number(editForm.operand2) : undefined,
       operator: editForm.operator || undefined,
-      correctAnswer: Number(editForm.correctAnswer),
-      options: opts.length >= 2 ? opts : undefined,
+      correctAnswer,
+      options: opts,
       hint: editForm.hint || undefined,
       difficulty: editForm.difficulty,
     });
@@ -592,7 +623,7 @@ function ExercisesTab() {
                           <label className="font-body text-xs text-gray-600 mb-1 block">Pilihan Jawaban</label>
                           <div className="grid grid-cols-4 gap-2">
                             {[0, 1, 2, 3].map(i => (
-                              <Input key={i} type="number" placeholder={`Pilihan ${i + 1}`} value={(editForm?.options || [])[i] ?? ""} onChange={e => { const opts = [...(editForm?.options || [0, 0, 0, 0])]; opts[i] = Number(e.target.value); setEditForm((f: any) => ({ ...f, options: opts })); }} className="font-body text-sm" />
+                              <Input key={i} type="number" placeholder={`Pilihan ${i + 1}`} value={(editForm?.options || [])[i] ?? ""} onChange={e => { const opts = [...(editForm?.options || [])]; opts[i] = e.target.value; setEditForm((f: any) => ({ ...f, options: opts })); }} className="font-body text-sm" />
                             ))}
                           </div>
                         </div>
@@ -629,7 +660,7 @@ function ExercisesTab() {
                       </div>
                       <div className="flex gap-1 shrink-0">
                         <button
-                          onClick={() => { setEditingId(ex.id); setEditForm({ question: ex.question, correctAnswer: ex.correctAnswer, options: ex.options || [0, 0, 0, 0], hint: ex.hint || "", difficulty: ex.difficulty || "easy" }); }}
+                          onClick={() => { setEditingId(ex.id); setEditForm({ question: ex.question, correctAnswer: ex.correctAnswer, options: Array.isArray(ex.options) ? (ex.options as any[]).map(String) : [], hint: ex.hint || "", difficulty: ex.difficulty || "easy" }); }}
                           className="p-1.5 text-indigo-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                           title="Edit soal"
                         >

@@ -102,11 +102,13 @@ describe("exercises.getByLevel", () => {
     const caller = appRouter.createCaller(ctx);
     const result = await caller.exercises.getByLevel({ levelId: 1, isAssessment: false });
     expect(Array.isArray(result)).toBe(true);
-    // If DB is available, should return actual exercises
+    // If DB is available, should return actual exercises WITHOUT the answer key
     if (result.length > 0) {
       expect(result[0]).toHaveProperty("id");
       expect(result[0]).toHaveProperty("question");
-      expect(result[0]).toHaveProperty("correctAnswer");
+      expect(result[0]).not.toHaveProperty("correctAnswer");
+      expect(Array.isArray(result[0].options)).toBe(true);
+      expect(result[0].options.length).toBeGreaterThanOrEqual(2);
       expect(result[0].isAssessment).toBe(false);
     }
   });
@@ -118,6 +120,7 @@ describe("exercises.getByLevel", () => {
     const result = await caller.exercises.getByLevel({ levelId: 1, isAssessment: true });
     expect(Array.isArray(result)).toBe(true);
     if (result.length > 0) {
+      expect(result[0]).not.toHaveProperty("correctAnswer");
       expect(result[0].isAssessment).toBe(true);
     }
   });

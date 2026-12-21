@@ -14,6 +14,8 @@ import { getDb } from "../db";
 import { teacherMaterials } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
 import { sdk } from "./sdk";
+import { verifyMaterialViewToken } from "../materialToken";
+import { canManageContent } from "../../shared/roles";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -45,18 +47,31 @@ async function startServer() {
 
   // File upload endpoint for teacher/admin materials
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+  const ALLOWED_MATERIAL_MIME: Record<string, string> = {
+    pdf: "application/pdf",
+    ppt: "application/vnd.ms-powerpoint",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  };
   app.post("/api/upload/material", upload.single("file"), async (req: any, res: any) => {
     try {
       // Verify session
       let user: any;
       try { user = await sdk.authenticateRequest(req); } catch { return res.status(403).json({ error: 'Unauthorized' }); }
-      if (!user || !['admin', 'teacher'].includes(user.role)) {
+      if (!user || !canManageContent(user.role)) {
         return res.status(403).json({ error: 'Forbidden' });
       }
       if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-      const ext = req.file.originalname.split('.').pop()?.toLowerCase() || 'bin';
+      const ext = req.file.originalname.split('.').pop()?.toLowerCase() || '';
+      const contentType = ALLOWED_MATERIAL_MIME[ext];
+      if (!contentType) {
+        return res.status(400).json({ error: 'Tipe file tidak didukung. Gunakan PDF, PPT, PPTX, DOC, atau DOCX.' });
+      }
       const key = `materials/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const { url } = await storagePut(key, req.file.buffer, req.file.mimetype);
+      // Use the extension's known MIME type instead of trusting the browser's
+      // Content-Type, which could otherwise be used to serve HTML/SVG inline.
+      const { url } = await storagePut(key, req.file.buffer, contentType);
       return res.json({ url, key, filename: req.file.originalname });
     } catch (err: any) {
       console.error('[Upload] Error:', err);
@@ -79,7 +94,11 @@ async function startServer() {
 
       // Fetch material from DB
       const rows = await db.select().from(teacherMaterials)
-        .where(and(eq(teacherMaterials.id, materialId), eq(teacherMaterials.isActive, true)));
+        .where(and(
+          eq(teacherMaterials.id, materialId),
+          eq(teacherMaterials.isActive, true),
+          eq(teacherMaterials.status, "approved"),
+        ));
       if (!rows.length) return res.status(404).json({ error: 'Material not found' });
 
       const material = rows[0];
@@ -108,24 +127,18 @@ async function startServer() {
     try {
       const tokenParam = req.query.token as string;
       if (!tokenParam) return res.status(400).json({ error: 'Token required' });
-      // Decode and verify token
-      let decoded: string;
-      try { decoded = Buffer.from(tokenParam, 'base64url').toString('utf-8'); } catch { return res.status(400).json({ error: 'Invalid token' }); }
-      const parts = decoded.split(':');
-      if (parts.length !== 4) return res.status(400).json({ error: 'Invalid token format' });
-      const [materialIdStr, , expiryStr, hmacReceived] = parts;
-      const expiry = parseInt(expiryStr);
-      if (isNaN(expiry) || Date.now() > expiry) return res.status(401).json({ error: 'Token expired' });
-      const secret = process.env.JWT_SECRET || 'fallback-secret';
-      const payload = `${materialIdStr}:${parts[1]}:${expiryStr}`;
-      const crypto = await import('crypto');
-      const hmacExpected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
-      if (hmacReceived !== hmacExpected) return res.status(401).json({ error: 'Invalid token signature' });
-      const materialId = parseInt(materialIdStr);
+      // Verify expiry and HMAC signature with the configured secret only.
+      const tokenPayload = verifyMaterialViewToken(tokenParam);
+      if (!tokenPayload) return res.status(401).json({ error: 'Token tidak valid atau sudah kedaluwarsa' });
+      const materialId = tokenPayload.materialId;
       const db = await getDb();
       if (!db) return res.status(500).json({ error: 'Database unavailable' });
       const rows = await db.select().from(teacherMaterials)
-        .where(and(eq(teacherMaterials.id, materialId), eq(teacherMaterials.isActive, true)));
+        .where(and(
+          eq(teacherMaterials.id, materialId),
+          eq(teacherMaterials.isActive, true),
+          eq(teacherMaterials.status, "approved"),
+        ));
       if (!rows.length) return res.status(404).json({ error: 'Material not found' });
       const fileUrl = rows[0].fileUrl;
       const response = await fetch(fileUrl);

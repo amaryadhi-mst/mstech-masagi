@@ -34,6 +34,12 @@ export default function Dashboard() {
   const totalLevels = progressList?.length || 0;
   const totalPoints = stats?.totalPoints || 0;
   const badgeCount = userBadges?.length || 0;
+  // users.currentLevelId still holds the legacy numeric seed ID, so derive
+  // the current level from fresh progress data instead of showing "Level 1".
+  const currentLevel =
+    progressList?.find(p => p.progress.status === "in_progress") ??
+    [...(progressList ?? [])].reverse().find(p => p.progress.status === "completed") ??
+    progressList?.[0];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-indigo-50 to-white">
@@ -72,7 +78,7 @@ export default function Dashboard() {
             { icon: "⭐", label: "Total Poin", value: totalPoints.toLocaleString(), color: "bg-yellow-50 border-yellow-200" },
             { icon: "🏆", label: "Badge", value: badgeCount, color: "bg-amber-50 border-amber-200" },
             { icon: "📚", label: "Level Selesai", value: `${completedLevels}/${totalLevels}`, color: "bg-green-50 border-green-200" },
-            { icon: "🎯", label: "Level Saat Ini", value: `Level ${stats?.currentLevelId || 1}`, color: "bg-indigo-50 border-indigo-200" },
+            { icon: "🎯", label: "Level Saat Ini", value: currentLevel?.level.code || "-", color: "bg-indigo-50 border-indigo-200" },
           ].map((s, i) => (
             <div key={i} className={`${s.color} border rounded-2xl p-4 text-center`}>
               <div className="text-3xl mb-1">{s.icon}</div>

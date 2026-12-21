@@ -99,3 +99,16 @@
 - [x] Frontend: Proteksi file - disable klik kanan, sembunyikan URL asli, blokir download
 - [x] Frontend: Tambahkan link navigasi "Materi" di navbar/menu utama
 - [x] Frontend: Tampilkan materi per level/kategori
+
+## Perbaikan Integritas Penilaian & Progres
+- [x] Penilaian latihan dan ujian dipindah ke server; `correctAnswer` tidak lagi dikirim ke siswa atau dipercaya dari klien
+- [x] Poin latihan hanya diberikan pada jawaban benar pertama per soal; ujian dinilai dari seluruh soal tersimpan
+- [x] Poin pelajaran diambil dari database, hanya untuk pelajaran berikutnya secara berurutan, dan tidak bisa diklaim ulang
+- [x] Retake ujian tidak menurunkan nilai terbaik/status lulus; bonus dan unlock level berikutnya hanya sekali
+- [x] Badge level pertama memakai `orderIndex` (bukan ID auto-increment) dan badge poin dicek ulang setelah hadiah badge
+- [x] Opsi jawaban `0` tidak lagi hilang; opsi manual/CSV divalidasi harus memuat jawaban benar
+- [x] Peran guru/manajer sekolah diselaraskan untuk kelola video, soal, materi, dan upload
+- [x] Upload materi dibatasi ke tipe dokumen yang didukung; token viewer materi memakai HMAC tanpa fallback secret
+- [x] Progres total pelajaran dihitung dari data aktif; Dashboard menampilkan kode level saat ini dengan benar
+- [x] Placeholder analytics yang tidak dikonfigurasi tidak lagi ikut ke build produksi
+- [x] Test regresi ditambah (38 test lulus), type-check dan build produksi lulus

@@ -16,7 +16,24 @@ import {
   studentProfiles, parentProfiles, users, schools,
   teacherMaterials, teacherExercises, userProgress
 } from "../drizzle/schema";
-import { eq, and, desc, sql, asc } from "drizzle-orm";
+import { eq, and, desc, asc } from "drizzle-orm";
+import { normalizeOptionList, toStudentExercise } from "@shared/exercises";
+import { canManageContent } from "@shared/roles";
+import { createMaterialViewToken } from "./materialToken";
+
+/**
+ * Validate multiple-choice options before storing them. An empty option list
+ * is allowed (the server generates distractors before sending the question to
+ * students); otherwise there must be at least two distinct options and the
+ * correct answer must be one of them. Zero is a valid option and is preserved.
+ */
+function validateStoredOptions(options: number[] | null | undefined, correctAnswer: number): number[] | null {
+  if (!options || options.length === 0) return null;
+  const unique = normalizeOptionList(options);
+  if (unique.length < 2) throw new Error("Minimal dua pilihan jawaban yang berbeda");
+  if (!unique.includes(correctAnswer)) throw new Error("Jawaban benar harus ada di salah satu pilihan");
+  return unique;
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -61,30 +78,31 @@ export const appRouter = router({
     getByLevel: publicProcedure
       .input(z.object({ levelId: z.number(), isAssessment: z.boolean().optional() }))
       .query(async ({ input }) => {
-        return getExercisesByLevel(input.levelId, input.isAssessment ?? false);
+        const rows = await getExercisesByLevel(input.levelId, input.isAssessment ?? false);
+        // Never send the answer key to the browser for student-facing lists.
+        return rows.map(toStudentExercise);
       }),
 
     submit: protectedProcedure
       .input(z.object({
         exerciseId: z.number(),
-        levelId: z.number(),
         userAnswer: z.number(),
-        correctAnswer: z.number(),
-        timeSpentMs: z.number().optional(),
+        timeSpentMs: z.number().min(0).max(86_400_000).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const result = await submitExerciseAttempt({
           userId: ctx.user.id,
           exerciseId: input.exerciseId,
-          levelId: input.levelId,
           userAnswer: input.userAnswer,
-          correctAnswer: input.correctAnswer,
           timeSpentMs: input.timeSpentMs || 0,
         });
         return {
           isCorrect: result.isCorrect,
           pointsEarned: result.pointsEarned,
-          message: result.isCorrect ? "Hebat! Jawaban benar! 🎉" : "Coba lagi ya! Kamu pasti bisa! 💪",
+          correctAnswer: result.correctAnswer,
+          message: result.isCorrect
+            ? (result.pointsEarned > 0 ? `Hebat! Jawaban benar! +${result.pointsEarned} poin 🎉` : "Hebat! Jawaban benar! 🎉")
+            : "Coba lagi ya! Kamu pasti bisa! 💪",
         };
       }),
   }),
@@ -102,10 +120,9 @@ export const appRouter = router({
       }),
 
     completeLesson: protectedProcedure
-      .input(z.object({ levelId: z.number(), lessonId: z.number(), pointsEarned: z.number() }))
+      .input(z.object({ lessonId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        await completeLesson(ctx.user.id, input.levelId, input.lessonId, input.pointsEarned);
-        return { success: true };
+        return completeLesson(ctx.user.id, input.lessonId);
       }),
 
     unlockLevel: protectedProcedure
@@ -121,13 +138,14 @@ export const appRouter = router({
     getQuestions: protectedProcedure
       .input(z.object({ levelId: z.number() }))
       .query(async ({ input }) => {
-        return getExercisesByLevel(input.levelId, true);
+        const rows = await getExercisesByLevel(input.levelId, true);
+        return rows.map(toStudentExercise);
       }),
 
     submit: protectedProcedure
       .input(z.object({
         levelId: z.number(),
-        answers: z.array(z.object({ exerciseId: z.number(), userAnswer: z.number(), correctAnswer: z.number() })),
+        answers: z.array(z.object({ exerciseId: z.number(), userAnswer: z.number() })),
       }))
       .mutation(async ({ ctx, input }) => {
         return submitAssessment(ctx.user.id, input.levelId, input.answers);
@@ -158,16 +176,16 @@ export const appRouter = router({
     add: protectedProcedure
       .input(z.object({ title: z.string().min(1), description: z.string().optional(), youtubeUrl: z.string(), category: z.string(), level: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
-        if (ctx.user.role !== "admin") throw new Error("Hanya admin yang bisa menambah video");
+        if (!canManageContent(ctx.user.role)) throw new Error("Forbidden");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-        await db.insert(videos).values({ title: input.title, youtubeUrl: input.youtubeUrl, description: input.description, category: input.category, level: input.level });
+        await db.insert(videos).values({ title: input.title, youtubeUrl: input.youtubeUrl, description: input.description, category: input.category, level: input.level, addedBy: ctx.user.id });
         return { success: true };
       }),
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (ctx.user.role !== "admin") throw new Error("Hanya admin yang bisa menghapus video");
+        if (!canManageContent(ctx.user.role)) throw new Error("Forbidden");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
         await db.update(videos).set({ isActive: false }).where(eq(videos.id, input.id));
@@ -327,7 +345,7 @@ export const appRouter = router({
     listByLevel: protectedProcedure
       .input(z.object({ levelId: z.number(), isAssessment: z.boolean().optional() }))
       .query(async ({ ctx, input }) => {
-        if (!['admin', 'teacher', 'school_manager'].includes(ctx.user.role)) throw new Error('Forbidden');
+        if (!canManageContent(ctx.user.role)) throw new Error('Forbidden');
         const db = await getDb();
         if (!db) return [];
         const { exercises: exercisesTable } = await import('../drizzle/schema');
@@ -356,10 +374,11 @@ export const appRouter = router({
         orderIndex: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        if (!canManageContent(ctx.user.role)) throw new Error('Forbidden');
         const db = await getDb();
         if (!db) throw new Error('Database not available');
         const { exercises: exercisesTable } = await import('../drizzle/schema');
+        const options = validateStoredOptions(input.options, input.correctAnswer);
         await db.insert(exercisesTable).values({
           levelId: input.levelId,
           lessonId: input.lessonId,
@@ -369,7 +388,7 @@ export const appRouter = router({
           operand2: input.operand2,
           operator: input.operator,
           correctAnswer: input.correctAnswer,
-          options: input.options ?? null,
+          options,
           hint: input.hint,
           storyContext: input.storyContext,
           difficulty: input.difficulty ?? 'easy',
@@ -396,12 +415,27 @@ export const appRouter = router({
         orderIndex: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        if (!canManageContent(ctx.user.role)) throw new Error('Forbidden');
         const db = await getDb();
         if (!db) throw new Error('Database not available');
         const { exercises: exercisesTable } = await import('../drizzle/schema');
-        const { id, ...rest } = input;
-        await db.update(exercisesTable).set(rest).where(eq(exercisesTable.id, id));
+        const { id, options, correctAnswer, ...rest } = input;
+        const updates: Record<string, any> = { ...rest };
+        for (const key of Object.keys(updates)) {
+          if (updates[key] === undefined) delete updates[key];
+        }
+
+        if (options !== undefined || correctAnswer !== undefined) {
+          const [existing] = await db.select().from(exercisesTable).where(eq(exercisesTable.id, id)).limit(1);
+          if (!existing) throw new Error("Soal tidak ditemukan");
+          const nextCorrectAnswer = correctAnswer ?? existing.correctAnswer;
+          const nextOptions = options !== undefined ? options : (existing.options as number[] | null);
+          updates.options = validateStoredOptions(nextOptions, nextCorrectAnswer);
+        }
+
+        if (Object.keys(updates).length > 0) {
+          await db.update(exercisesTable).set(updates).where(eq(exercisesTable.id, id));
+        }
         return { success: true };
       }),
 
@@ -409,7 +443,7 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        if (!canManageContent(ctx.user.role)) throw new Error('Forbidden');
         const db = await getDb();
         if (!db) throw new Error('Database not available');
         const { exercises: exercisesTable } = await import('../drizzle/schema');
@@ -435,7 +469,7 @@ export const appRouter = router({
         })),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        if (!canManageContent(ctx.user.role)) throw new Error('Forbidden');
         const db = await getDb();
         if (!db) throw new Error('Database not available');
         const { exercises: exercisesTable } = await import('../drizzle/schema');
@@ -446,8 +480,12 @@ export const appRouter = router({
         for (let i = 0; i < input.rows.length; i++) {
           const row = input.rows[i];
           try {
-            const options = [row.option1, row.option2, row.option3, row.option4];
-            // Ensure correctAnswer is among options
+            const options = normalizeOptionList([row.option1, row.option2, row.option3, row.option4]);
+            if (options.length < 2) {
+              results.push({ row: i + 1, success: false, error: 'Minimal dua pilihan jawaban yang berbeda' });
+              continue;
+            }
+            // Ensure correctAnswer is among the distinct options
             if (!options.includes(row.correctAnswer)) {
               results.push({ row: i + 1, success: false, error: 'Jawaban benar harus ada di salah satu pilihan (option1-option4)' });
               continue;
@@ -485,15 +523,13 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error('Database unavailable');
         const rows = await db.select().from(teacherMaterials)
-          .where(and(eq(teacherMaterials.id, input.id), eq(teacherMaterials.isActive, true)));
+          .where(and(
+            eq(teacherMaterials.id, input.id),
+            eq(teacherMaterials.isActive, true),
+            eq(teacherMaterials.status, "approved"),
+          ));
         if (!rows.length) throw new Error('Material not found');
-        // Create a signed token: base64(id:userId:expiry:hmac)
-        const expiry = Date.now() + 5 * 60 * 1000; // 5 minutes
-        const secret = process.env.JWT_SECRET || 'fallback-secret';
-        const payload = `${input.id}:${ctx.user.id}:${expiry}`;
-        const crypto = await import('crypto');
-        const hmac = crypto.createHmac('sha256', secret).update(payload).digest('hex');
-        const token = Buffer.from(`${payload}:${hmac}`).toString('base64url');
+        const { token } = createMaterialViewToken(input.id, ctx.user.id);
         return { token, fileType: rows[0].fileType };
       }),
     getAll: protectedProcedure
@@ -514,7 +550,7 @@ export const appRouter = router({
           fileSize: teacherMaterials.fileSize,
           createdAt: teacherMaterials.createdAt,
         }).from(teacherMaterials)
-          .where(eq(teacherMaterials.isActive, true));
+          .where(and(eq(teacherMaterials.isActive, true), eq(teacherMaterials.status, "approved")));
         const rows = await query.orderBy(desc(teacherMaterials.createdAt));
         return rows;
       }),
@@ -525,7 +561,7 @@ export const appRouter = router({
     getUploadUrl: protectedProcedure
       .input(z.object({ filename: z.string(), contentType: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        if (!['admin', 'teacher'].includes(ctx.user.role)) throw new Error('Forbidden');
+        if (!canManageContent(ctx.user.role)) throw new Error('Forbidden');
         // Return a server-side upload endpoint URL
         return { uploadEndpoint: '/api/upload/material', filename: input.filename, contentType: input.contentType };
       }),
@@ -534,7 +570,7 @@ export const appRouter = router({
   // ─── TEACHER PORTAL ──────────────────────────────────────────────────────
   teacher: router({
     getMaterials: protectedProcedure.query(async ({ ctx }) => {
-      if (!["teacher", "school_manager", "admin"].includes(ctx.user.role)) throw new Error("Forbidden");
+      if (!canManageContent(ctx.user.role)) throw new Error("Forbidden");
       const db = await getDb();
       if (!db) return [];
       if (ctx.user.role === "admin") {
@@ -550,19 +586,22 @@ export const appRouter = router({
         description: z.string().optional(),
         subject: z.string().min(1),
         gradeLevel: z.string().optional(),
-        fileUrl: z.string(),
+        fileUrl: z.string().trim().url().refine(
+          value => /^https?:\/\//i.test(value),
+          "URL file harus menggunakan http atau https",
+        ),
         fileType: z.enum(["pdf", "ppt", "pptx", "doc", "docx"]),
         fileSize: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (!["teacher", "admin"].includes(ctx.user.role)) throw new Error("Forbidden");
+        if (!canManageContent(ctx.user.role)) throw new Error("Forbidden");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-        await db.insert(teacherMaterials).values({ ...input, schoolId: 1, uploadedBy: ctx.user.id, status: 'approved' });
+        await db.insert(teacherMaterials).values({ ...input, schoolId: ctx.user.schoolId ?? 1, uploadedBy: ctx.user.id, status: 'approved' });
         return { success: true };
       }),
     getExercises: protectedProcedure.query(async ({ ctx }) => {
-      if (!["teacher", "school_manager", "admin"].includes(ctx.user.role)) throw new Error("Forbidden");
+      if (!canManageContent(ctx.user.role)) throw new Error("Forbidden");
       const db = await getDb();
       if (!db) return [];
       if (ctx.user.role === "admin") {
@@ -587,12 +626,12 @@ export const appRouter = router({
         })),
       }))
       .mutation(async ({ ctx, input }) => {
-        if (!["teacher", "admin"].includes(ctx.user.role)) throw new Error("Forbidden");
+        if (!canManageContent(ctx.user.role)) throw new Error("Forbidden");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
         await db.insert(teacherExercises).values({
           ...input,
-          schoolId: 1,
+          schoolId: ctx.user.schoolId ?? 1,
           uploadedBy: ctx.user.id,
           totalQuestions: input.questions.length,
         });

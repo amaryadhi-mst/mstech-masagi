@@ -150,7 +150,41 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+/**
+ * The analytics snippet in index.html is optional. When its environment
+ * variables are not configured, remove the snippet instead of shipping a
+ * broken request to "/%VITE_ANALYTICS_ENDPOINT%/umami".
+ */
+function vitePluginConditionalAnalytics(): Plugin {
+  let configured = false;
+  return {
+    name: "mstech-conditional-analytics",
+    configResolved(config) {
+      configured = Boolean(
+        config.env.VITE_ANALYTICS_ENDPOINT && config.env.VITE_ANALYTICS_WEBSITE_ID,
+      );
+    },
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        if (configured) return html;
+        return html.replace(
+          /\s*<script\s+defer\s+src="%VITE_ANALYTICS_ENDPOINT%\/umami"[\s\S]*?<\/script>/g,
+          "",
+        );
+      },
+    },
+  };
+}
+
+const plugins = [
+  react(),
+  tailwindcss(),
+  jsxLocPlugin(),
+  vitePluginManusRuntime(),
+  vitePluginManusDebugCollector(),
+  vitePluginConditionalAnalytics(),
+];
 
 export default defineConfig({
   plugins,
