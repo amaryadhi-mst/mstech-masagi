@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createHash, randomUUID } from "node:crypto";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -9,13 +10,46 @@ import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { storagePut } from "../storage";
+import { storageGet, storagePut } from "../storage";
 import { getDb } from "../db";
-import { teacherMaterials } from "../../drizzle/schema";
+import { teacherMaterials, users } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
 import { sdk } from "./sdk";
 import { verifyMaterialViewToken } from "../materialToken";
 import { canManageContent } from "../../shared/roles";
+import { TRPCError } from "@trpc/server";
+import { getBillingService, getBillingServiceOrNull } from "../billing";
+import { BILLING_LIMITS } from "../billing/constants";
+import {
+  detectProofMimeType,
+  extensionForProofMime,
+} from "../billing/proofFile";
+
+function sendBillingRestError(res: express.Response, error: unknown) {
+  if (error instanceof TRPCError) {
+    const status =
+      error.code === "UNAUTHORIZED"
+        ? 401
+        : error.code === "FORBIDDEN"
+          ? 403
+          : error.code === "NOT_FOUND"
+            ? 404
+            : error.code === "CONFLICT"
+              ? 409
+              : error.code === "BAD_REQUEST"
+                ? 400
+                : 500;
+    return res.status(status).json({
+      ok: false,
+      error: { code: error.code, message: error.message },
+    });
+  }
+  console.error("[Billing] REST error:", error);
+  return res.status(500).json({
+    ok: false,
+    error: { code: "INTERNAL_SERVER_ERROR", message: "Terjadi kesalahan pada server." },
+  });
+}
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -102,6 +136,13 @@ async function startServer() {
       if (!rows.length) return res.status(404).json({ error: 'Material not found' });
 
       const material = rows[0];
+      const billing = await getBillingServiceOrNull();
+      if (billing) {
+        const access = await billing.checkAccess(user, { resourceType: "material", resourceId: materialId });
+        if (!access.allowed) {
+          return res.status(403).json({ error: "Akses diperlukan. Silakan beli produk atau hubungi admin." });
+        }
+      }
       const fileUrl = material.fileUrl;
 
       // Stream file from S3 to browser with inline disposition (no download)
@@ -140,6 +181,15 @@ async function startServer() {
           eq(teacherMaterials.status, "approved"),
         ));
       if (!rows.length) return res.status(404).json({ error: 'Material not found' });
+      const [materialUser] = await db.select().from(users).where(eq(users.id, tokenPayload.userId)).limit(1);
+      if (!materialUser) return res.status(401).json({ error: "Sesi tidak valid" });
+      const billing = await getBillingServiceOrNull();
+      if (billing) {
+        const access = await billing.checkAccess(materialUser, { resourceType: "material", resourceId: materialId });
+        if (!access.allowed) {
+          return res.status(403).json({ error: "Akses diperlukan. Silakan beli produk atau hubungi admin." });
+        }
+      }
       const fileUrl = rows[0].fileUrl;
       const response = await fetch(fileUrl);
       if (!response.ok) return res.status(502).json({ error: 'Failed to fetch file' });
@@ -153,6 +203,110 @@ async function startServer() {
     } catch (err: any) {
       console.error('[TokenProxy] Error:', err);
       return res.status(500).json({ error: err.message || 'Proxy error' });
+    }
+  });
+
+  // ─── BILLING: bukti transfer privat ───────────────────────────────────────
+  const proofUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: BILLING_LIMITS.proofMaxBytes },
+  });
+  app.post(
+    "/api/billing/orders/:orderNo/proofs",
+    (req: any, res: any, next: any) => {
+      proofUpload.single("file")(req, res, (err: any) => {
+        if (err) {
+          const tooLarge = err?.code === "LIMIT_FILE_SIZE";
+          return res.status(400).json({
+            ok: false,
+            error: {
+              code: "BAD_REQUEST",
+              message: tooLarge
+                ? "Ukuran bukti maksimal 5 MB."
+                : "Upload bukti tidak valid.",
+            },
+          });
+        }
+        next();
+      });
+    },
+    async (req: any, res: any) => {
+      try {
+        let user: any;
+        try {
+          user = await sdk.authenticateRequest(req);
+        } catch {
+          return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Silakan masuk terlebih dahulu." } });
+        }
+        if (!user) {
+          return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Silakan masuk terlebih dahulu." } });
+        }
+        if (!req.file) {
+          return res.status(400).json({ ok: false, error: { code: "BAD_REQUEST", message: "File bukti wajib diunggah pada field 'file'." } });
+        }
+        const mimeType = detectProofMimeType(req.file.buffer);
+        if (!mimeType) {
+          return res.status(400).json({
+            ok: false,
+            error: { code: "BAD_REQUEST", message: "Tipe bukti tidak didukung. Gunakan JPG, PNG, WebP, atau PDF." },
+          });
+        }
+        const billing = await getBillingService();
+        await billing.assertCanUploadProof(user, req.params.orderNo);
+        const objectKey = `billing/proofs/${req.params.orderNo}/${Date.now()}-${randomUUID()}.${extensionForProofMime(mimeType)}`;
+        const checksumSha256 = createHash("sha256").update(req.file.buffer).digest("hex");
+        const stored = await storagePut(objectKey, req.file.buffer, mimeType);
+        const result = await billing.submitProof(user, req.params.orderNo, {
+          storageKey: stored.key,
+          originalName: req.file.originalname,
+          mimeType,
+          fileSize: req.file.size,
+          checksumSha256,
+          senderName: typeof req.body?.senderName === "string" ? req.body.senderName : null,
+          note: typeof req.body?.note === "string" ? req.body.note : null,
+        });
+        return res.status(201).json({ ok: true, data: result });
+      } catch (error) {
+        return sendBillingRestError(res, error);
+      }
+    },
+  );
+
+  app.get("/api/billing/proofs/:proofId/content", async (req: any, res: any) => {
+    try {
+      let user: any;
+      try {
+        user = await sdk.authenticateRequest(req);
+      } catch {
+        return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Silakan masuk terlebih dahulu." } });
+      }
+      if (!user) {
+        return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Silakan masuk terlebih dahulu." } });
+      }
+      const proofId = Number(req.params.proofId);
+      if (!Number.isInteger(proofId) || proofId <= 0) {
+        return res.status(400).json({ ok: false, error: { code: "BAD_REQUEST", message: "ID bukti tidak valid." } });
+      }
+      const billing = await getBillingService();
+      const { proof } = await billing.getProofForContent(user, proofId);
+      const { url } = await storageGet(proof.storageKey);
+      const response = await fetch(url);
+      if (!response.ok || !response.body) {
+        return res.status(502).json({ ok: false, error: { code: "BAD_GATEWAY", message: "Gagal mengambil file bukti." } });
+      }
+      res.setHeader("Content-Type", proof.mimeType);
+      res.setHeader("Content-Disposition", "inline");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+      const readable = Readable.fromWeb(response.body as any);
+      readable.on("error", () => {
+        if (!res.headersSent) res.status(502).json({ ok: false, error: { code: "BAD_GATEWAY", message: "Gagal mengalirkan file bukti." } });
+        else res.destroy();
+      });
+      readable.pipe(res);
+    } catch (error) {
+      if (!res.headersSent) return sendBillingRestError(res, error);
+      res.destroy();
     }
   });
 

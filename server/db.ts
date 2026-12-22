@@ -141,6 +141,13 @@ export async function getExercisesByLevel(levelId: number, isAssessment: boolean
     .orderBy(exercises.orderIndex);
 }
 
+export async function getExerciseById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const [row] = await db.select().from(exercises).where(eq(exercises.id, id)).limit(1);
+  return row ?? null;
+}
+
 export async function submitExerciseAttempt(data: {
   userId: number;
   exerciseId: number;

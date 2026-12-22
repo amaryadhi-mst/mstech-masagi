@@ -1,0 +1,13 @@
+{
+  "name": "mstech-billing-backend-mockup",
+  "private": true,
+  "type": "module",
+  "description": "Mock backend stateful untuk rancangan langganan MSTech Masagi — tanpa dependensi eksternal",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test-flow.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

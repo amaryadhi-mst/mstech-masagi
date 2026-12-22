@@ -321,3 +321,6 @@ export const teacherExercises = mysqlTable("teacher_exercises", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 export type TeacherExercise = typeof teacherExercises.$inferSelect;
+
+// Billing / subscription access tables (see docs/langganan).
+export * from "./billingSchema";

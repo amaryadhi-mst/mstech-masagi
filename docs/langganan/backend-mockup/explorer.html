@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Backend Mockup — Langganan MSTech Masagi</title>
+  <style>
+    :root {
+      --indigo: #4f46e5; --violet: #7c3aed; --ink: #172033; --muted: #6b7794;
+      --line: #e2e8f5; --bg: #f4f6ff; --green: #15803d; --red: #b91c1c; --amber: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #eef2ff; color: var(--ink);
+      font-family: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+    code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+      padding: 13px 26px; background: #0f172a; color: #fff; box-shadow: 0 4px 20px rgba(15, 23, 42, .18);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #6366f1, #a855f7); font-weight: 900; font-size: 17px;
+    }
+    .brand b { display: block; font-size: 14px; font-weight: 900; line-height: 1.2; }
+    .brand span { font-size: 10px; color: #94a3b8; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .top-actions label { font-size: 10px; color: #94a3b8; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+    .actor-select {
+      background: #1e293b; border: 1px solid #475569; color: #f1f5f9;
+      border-radius: 11px; padding: 8px 11px; font-size: 12px; font-weight: 700;
+    }
+    .btn {
+      border: none; border-radius: 12px; padding: 9px 14px; font-size: 12px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.1;
+    }
+    .btn-primary { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; box-shadow: 0 7px 16px rgba(79, 70, 229, .22); }
+    .btn-primary:disabled, .btn-outline:disabled { opacity: .55; cursor: progress; }
+    .btn-outline { background: #fff; border: 1.5px solid #c7d2fe; color: #4338ca; }
+    .btn-dark { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; }
+    .btn-sm { padding: 7px 11px; font-size: 11px; border-radius: 10px; }
+    .btn-xs { padding: 5px 8px; font-size: 10px; border-radius: 8px; }
+
+    .page { max-width: 1480px; margin: 0 auto; padding: 22px 22px 44px; }
+    .hero { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; }
+    .hero h1 { margin: 0 0 5px; font-size: 27px; font-weight: 900; letter-spacing: -.5px; }
+    .hero p { margin: 0; max-width: 930px; color: #5d6a85; font-size: 12.5px; line-height: 1.55; }
+    .hero-note {
+      flex: none; max-width: 360px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+      border-radius: 14px; padding: 10px 12px; font-size: 11px; line-height: 1.5;
+    }
+    .hero-note b { font-weight: 900; }
+    .hero-note > b:first-child { display: block; margin-bottom: 2px; }
+
+    .state-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-bottom: 13px; }
+    .state-card {
+      background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 7px 18px rgba(30, 41, 59, .04); min-height: 84px;
+    }
+    .state-card .label { font-size: 9.5px; letter-spacing: .9px; text-transform: uppercase; color: #7c86a3; font-weight: 900; margin-bottom: 5px; }
+    .state-card .value { font-size: 14px; font-weight: 900; line-height: 1.3; word-break: break-word; }
+    .state-card .sub { margin-top: 4px; font-size: 10px; color: #7c86a3; line-height: 1.45; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+    .pill { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 999px; font-size: 9px; font-weight: 900; letter-spacing: .2px; white-space: nowrap; }
+    .pill.green { background: #dcfce7; color: #15803d; }
+    .pill.amber { background: #fef3c7; color: #b45309; }
+    .pill.red { background: #fee2e2; color: #b91c1c; }
+    .pill.indigo { background: #e0e7ff; color: #4338ca; }
+    .pill.violet { background: #f3e8ff; color: #7e22ce; }
+    .pill.gray { background: #eef1f7; color: #64748b; }
+
+    .scenario-panel {
+      background: linear-gradient(135deg, #ffffff, #f7f5ff); border: 1px solid #dedcf8; border-radius: 20px;
+      padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(76, 29, 149, .05);
+    }
+    .scenario-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .scenario-head h2 { margin: 0; font-size: 15px; font-weight: 900; }
+    .scenario-head p { margin: 2px 0 0; font-size: 11px; color: #6b7794; }
+    .scenario-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .flow-log { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+    .flow-empty { font-size: 11px; color: #8a95ae; padding: 2px 0; }
+    .flow-step {
+      display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #dbe2f5;
+      border-radius: 12px; padding: 6px 9px; font-size: 10px; font-weight: 800; color: #334155; max-width: 100%;
+    }
+    .flow-step:hover { border-color: #a5b4fc; background: #f8faff; }
+    .flow-step .num { width: 18px; height: 18px; display: grid; place-items: center; background: #dcfce7; color: #15803d; border-radius: 50%; font-size: 9px; font-weight: 900; flex: none; }
+    .flow-step.err { border-color: #fecaca; background: #fff7f7; }
+    .flow-step.err .num { background: #fee2e2; color: #b91c1c; }
+
+    .main-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .panel {
+      background: #fff; border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 7px 18px rgba(30, 41, 59, .04); overflow: hidden;
+    }
+    .panel-head { padding: 12px 14px 10px; border-bottom: 1px solid #edf0f8; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .panel-head h2 { margin: 0; font-size: 13px; font-weight: 900; }
+    .panel-head .hint { font-size: 10px; color: #8a95ae; }
+
+    .endpoint-panel .endpoint-list { max-height: 710px; overflow-y: auto; padding: 8px 8px 10px; }
+    .endpoint-group { margin-bottom: 11px; }
+    .endpoint-group-title { font-size: 9px; letter-spacing: .8px; text-transform: uppercase; font-weight: 900; color: #7c86a3; padding: 3px 7px 5px; }
+    .endpoint-btn {
+      display: flex; align-items: center; gap: 7px; width: 100%; text-align: left;
+      border: 1px solid transparent; background: transparent; border-radius: 11px; padding: 6px 7px; margin-bottom: 2px;
+      color: #334155; font-size: 10.5px; font-weight: 800; line-height: 1.25;
+    }
+    .endpoint-btn:hover { background: #f5f7ff; border-color: #e2e8fb; }
+    .endpoint-btn.active { background: #eef2ff; border-color: #c7d2fe; color: #312e81; }
+    .method {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 3px 5px;
+      border-radius: 6px; font-size: 8px; font-weight: 900; letter-spacing: .3px; flex: none;
+    }
+    .method.get { background: #e0f2fe; color: #0369a1; }
+    .method.post { background: #dcfce7; color: #15803d; }
+    .method.patch { background: #fef3c7; color: #b45309; }
+    .method.delete { background: #fee2e2; color: #b91c1c; }
+    .endpoint-btn .ep-title { flex: 1; min-width: 0; }
+
+    .work-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .builder-body { padding: 14px 16px 16px; }
+    .endpoint-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .endpoint-line code { font-size: 13px; font-weight: 800; color: #312e81; word-break: break-all; }
+    .access-tag { margin-left: auto; font-size: 9.5px; font-weight: 900; padding: 4px 8px; border-radius: 999px; background: #eef1f7; color: #64748b; }
+    .access-tag.login { background: #e0e7ff; color: #4338ca; }
+    .access-tag.admin { background: #fee2e2; color: #b91c1c; }
+    .builder-body h2 { margin: 9px 0 3px; font-size: 17px; font-weight: 900; }
+    .builder-body .desc { margin: 0 0 10px; font-size: 11.5px; color: #64748b; line-height: 1.5; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 9px; }
+    .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 10px; font-weight: 900; color: #64748b; letter-spacing: .2px; }
+    .field input, .field select, .field textarea {
+      width: 100%; border: 1px solid #dbe2f2; border-radius: 10px; padding: 8px 9px;
+      font-size: 11px; color: #1e293b; background: #fff;
+    }
+    .field textarea { min-height: 128px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #c7d2fe; border-color: #818cf8; }
+    .send-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .send-row .hint { font-size: 10px; color: #8a95ae; line-height: 1.4; }
+
+    .response-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 10px; color: #8a95ae; }
+    .status-code { font-size: 9.5px; font-weight: 900; padding: 3px 7px; border-radius: 999px; }
+    .status-code.ok { background: #dcfce7; color: #15803d; }
+    .status-code.err { background: #fee2e2; color: #b91c1c; }
+    .response-pre {
+      margin: 0; padding: 13px 15px 16px; background: #0f172a; color: #dbeafe;
+      font-size: 11px; line-height: 1.55; overflow: auto; max-height: 390px; min-height: 180px; white-space: pre;
+    }
+
+    @media (max-width: 1040px) {
+      .state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main-grid { grid-template-columns: 1fr; }
+      .endpoint-panel .endpoint-list { max-height: 320px; }
+    }
+    @media (max-width: 620px) {
+      .page { padding: 14px 12px 30px; }
+      .topbar { padding: 11px 12px; }
+      .state-grid { grid-template-columns: 1fr; }
+      .fields { grid-template-columns: 1fr; }
+      .hero-note { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div><b>MSTech Masagi · Backend Mockup</b><span>Langganan, enrollment &amp; verifikasi pembayaran manual</span></div>
+    </div>
+    <div class="top-actions">
+      <label for="actorSelect">Aktor / sesi</label>
+      <select id="actorSelect" class="actor-select" aria-label="Pilih aktor simulasi"></select>
+      <button id="resetBtn" class="btn btn-dark btn-sm" type="button">↺ Reset data</button>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="hero">
+      <div>
+        <h1>Backend Mockup — coba alur API secara nyata</h1>
+        <p>
+          Server mock ini menyimpan state di memori: produk, pesanan, bukti, enrollment, dan rekening.
+          Ganti <b>aktor</b> di kanan atas untuk menjadi tamu, siswa, admin, atau guru, lalu jalankan
+          skenario cepat atau pilih endpoint untuk melihat request dan response JSON yang sebenarnya.
+        </p>
+      </div>
+      <div class="hero-note">
+        <b>Catatan kontrak:</b>
+        Mock memakai REST agar mudah dicoba dari browser. Di backend produksi, operasi non-file
+        direncanakan sebagai prosedur <b>tRPC</b>; unggah bukti tetap <b>REST multipart</b>.
+        Pemetaannya ada di <code>API-CONTRACT.md</code>.
+      </div>
+    </div>
+
+    <div class="state-grid">
+      <div class="state-card"><div class="label">Aktor simulasi</div><div class="value" id="stateActor">Memuat...</div><div class="sub" id="stateActorSub">Header x-mock-user</div></div>
+      <div class="state-card"><div class="label">Akses aktif sekarang</div><div class="value" id="stateAccess">—</div><div class="sub" id="stateAccessSub"></div></div>
+      <div class="state-card"><div class="label">Pesanan aktor ini</div><div class="value" id="stateOrders">—</div><div class="sub" id="stateOrdersSub"></div></div>
+      <div class="state-card"><div class="label">Antrean verifikasi admin</div><div class="value" id="stateQueue">—</div><div class="sub" id="stateQueueSub"></div></div>
+    </div>
+
+    <section class="scenario-panel">
+      <div class="scenario-head">
+        <div>
+          <h2>⚡ Skenario cepat</h2>
+          <p>Tombol menjalankan beberapa request berurutan dan menampilkan response tiap langkah. Data mock di-reset dulu di awal skenario.</p>
+        </div>
+        <div class="scenario-buttons">
+          <button id="purchaseFlowBtn" class="btn btn-primary btn-sm" type="button">▶ Alur pembelian Rina</button>
+          <button id="manualFlowBtn" class="btn btn-outline btn-sm" type="button">▶ Alur enrollment manual</button>
+        </div>
+      </div>
+      <div id="flowLog" class="flow-log"><div class="flow-empty">Belum ada skenario dijalankan. Klik salah satu tombol untuk melihat alur backend bekerja.</div></div>
+    </section>
+
+    <div class="main-grid">
+      <aside class="panel endpoint-panel">
+        <div class="panel-head"><h2>Daftar endpoint</h2><span class="hint">klik untuk mencoba</span></div>
+        <div id="endpointList" class="endpoint-list"></div>
+      </aside>
+
+      <div class="work-col">
+        <section class="panel">
+          <div class="panel-head"><h2>Request builder</h2><span class="hint" id="builderHint">Aktor dikirim lewat header <code>x-mock-user</code></span></div>
+          <div class="builder-body">
+            <div class="endpoint-line">
+              <span id="epMethod" class="method get">GET</span>
+              <code id="epPath">/mock-api/catalog/products</code>
+              <span id="epAccess" class="access-tag">Publik</span>
+            </div>
+            <h2 id="epTitle">Daftar produk publik</h2>
+            <p id="epDesc" class="desc"></p>
+            <div id="fields" class="fields"></div>
+            <div class="send-row">
+              <button id="sendBtn" class="btn btn-primary" type="button">Kirim request</button>
+              <span class="hint" id="sendHint"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Response</h2>
+            <div class="response-meta" id="responseMeta"><span>Belum ada request dikirim</span></div>
+          </div>
+          <pre id="responsePre" class="response-pre">Klik "Kirim request" atau jalankan skenario cepat.
+Response akan tampil di sini beserta status HTTP dan waktu respons.</pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { actor: "user-1", meta: null, currentEndpoint: null, lastOrderNo: null, flowLog: [], busy: false };
+
+    const endpoints = [
+      // Katalog & Akses
+      { id: "catalog-list", group: "Katalog & Akses", method: "GET", path: "/mock-api/catalog/products", access: "Publik", title: "Daftar produk publik", desc: "Filter aktif & publik. Bisa dicari dengan q dan difilter productType (all_access, single, bundle).", query: [{ name: "q", value: "" }, { name: "productType", value: "" }] },
+      { id: "catalog-detail", group: "Katalog & Akses", method: "GET", path: "/mock-api/catalog/products/{slug}", access: "Publik", title: "Detail produk berdasarkan slug", desc: "Mengembalikan cakupan (grants) lengkap, harga, durasi, dan ringkasan dalam bahasa manusia.", params: [{ name: "slug", value: "akses-level-tk1" }] },
+      { id: "bank-list", group: "Katalog & Akses", method: "GET", path: "/mock-api/bank-accounts", access: "Publik", title: "Rekening bank aktif", desc: "Hanya rekening berstatus aktif yang ditampilkan ke pengguna saat membayar.", },
+      { id: "access-me", group: "Katalog & Akses", method: "GET", path: "/mock-api/access/me", access: "Login", title: "Akses aktif milik aktor", desc: "Sumber kebenaran untuk UI: daftar enrollment aktif dan effectiveGrants. Staf mendapat staffBypass=true.", },
+      { id: "access-check", group: "Katalog & Akses", method: "GET", path: "/mock-api/access/check", access: "Login", title: "Cek izin satu resource", desc: "Contoh: apakah aktor boleh membuka level 9, lesson 103, atau assessment 10? reason menjelaskan dari mana izin berasal.", query: [{ name: "resourceType", value: "level" }, { name: "resourceId", value: "9" }] },
+      { id: "learn-level", group: "Katalog & Akses", method: "GET", path: "/mock-api/learn/levels/{levelId}", access: "Login", title: "Detail level dengan flag akses", desc: "Contoh bentuk respons endpoint konten yang sudah diperkaya status allowed per pelajaran, latihan, dan ujian.", params: [{ name: "levelId", value: "9" }] },
+
+      // Pesanan pengguna
+      { id: "order-create", group: "Pesanan Pengguna", method: "POST", path: "/mock-api/orders", access: "Login", title: "Buat pesanan", desc: "Total dihitung server dari harga produk. Jika ada pesanan pending untuk produk sama, server mengembalikannya (resumed:true).", body: { productId: 3, note: "" } },
+      { id: "order-my", group: "Pesanan Pengguna", method: "GET", path: "/mock-api/orders/my", access: "Login", title: "Pesanan milik aktor", desc: "Riwayat pesanan pengguna, terbaru lebih dulu. Opsional filter status.", query: [{ name: "status", value: "" }] },
+      { id: "order-detail", group: "Pesanan Pengguna", method: "GET", path: "/mock-api/orders/{orderNo}", access: "Login", title: "Detail pesanan", desc: "Hanya pemilik atau admin. Pengguna lain mendapat 404 (tidak membocorkan keberadaan pesanan).", params: [{ name: "orderNo", value: "MSG-261221-4T8B2C" }] },
+      { id: "order-proof", group: "Pesanan Pengguna", method: "POST", path: "/mock-api/orders/{orderNo}/proofs", access: "Login (pemilik)", title: "Unggah bukti pembayaran", desc: "Mock menerima metadata file (bukan multipart). Produksi: POST multipart field `file` + senderName + note. Validasi JPEG/PNG/WebP/PDF, maks 5 MB.", params: [{ name: "orderNo", value: "{{lastOrder}}" }], body: { filename: "bukti-transfer.jpg", mimeType: "image/jpeg", size: 245120, senderName: "Rina P.", note: "" } },
+      { id: "order-cancel", group: "Pesanan Pengguna", method: "POST", path: "/mock-api/orders/{orderNo}/cancel", access: "Login / Admin", title: "Batalkan pesanan", desc: "Pengguna hanya dapat membatalkan pesanan pending_payment; admin dapat membatalkan status yang belum final.", params: [{ name: "orderNo", value: "{{lastOrder}}" }], body: { note: "Salah pilih paket" } },
+      { id: "proof-content", group: "Pesanan Pengguna", method: "GET", path: "/mock-api/proofs/{proofId}/content", access: "Pemilik / Admin", title: "Akses isi bukti (privat)", desc: "Mock mengembalikan text/plain. Produksi: stream file dari storage privat; pengguna lain tidak boleh mengakses.", params: [{ name: "proofId", value: "1" }] },
+
+      // Admin verifikasi
+      { id: "admin-orders", group: "Admin — Verifikasi", method: "GET", path: "/mock-api/admin/orders", access: "Admin", title: "Antrean verifikasi", desc: "Filter status payment_review diurutkan dari paymentSubmittedAt paling lama. Pencarian berdasarkan orderNo, nama, atau email pembeli.", query: [{ name: "status", value: "payment_review" }, { name: "q", value: "" }] },
+      { id: "admin-order-detail", group: "Admin — Verifikasi", method: "GET", path: "/mock-api/admin/orders/{orderNo}", access: "Admin", title: "Detail pesanan untuk verifikasi", desc: "Termasuk buyer, seluruh bukti (riwayat), item snapshot, total, dan events.", params: [{ name: "orderNo", value: "MSG-261221-5U9C7D" }] },
+      { id: "admin-approve", group: "Admin — Verifikasi", method: "POST", path: "/mock-api/admin/orders/{orderNo}/approve", access: "Admin", title: "Setujui pembayaran", desc: "Idempoten. Membuat enrollment dari snapshot item. Jika produk sama masih aktif, masa aktif diperpanjang setelah expiresAt terjauh.", params: [{ name: "orderNo", value: "{{lastOrder}}" }], body: { note: "Transfer terverifikasi" } },
+      { id: "admin-reject", group: "Admin — Verifikasi", method: "POST", path: "/mock-api/admin/orders/{orderNo}/reject", access: "Admin", title: "Tolak pembayaran", desc: "Wajib alasan. Status menjadi rejected; pengguna dapat mengunggah bukti baru dan status kembali payment_review.", params: [{ name: "orderNo", value: "MSG-261221-5U9C7D" }], body: { reason: "Nominal transfer tidak sesuai" } },
+
+      // Admin katalog & enrollment
+      { id: "admin-products", group: "Admin — Produk & Enrollment", method: "GET", path: "/mock-api/admin/products", access: "Admin", title: "Semua produk (termasuk nonaktif)", desc: "Untuk halaman Produk & Harga admin.", },
+      { id: "admin-product-create", group: "Admin — Produk & Enrollment", method: "POST", path: "/mock-api/admin/products", access: "Admin", title: "Buat produk baru", desc: "Validasi: all_access hanya grant all:0; single tepat satu cakupan; bundle ≥ 1 cakupan; harga ≥ 1; durasi 1–3650 atau null.", body: { name: "Akses Level TK2", description: "Semua isi Level TK2 selama 30 hari", productType: "single", price: 30000, accessDurationDays: 30, isActive: true, isPublic: true, sortOrder: 50, grants: [{ resourceType: "level", resourceId: 10 }] } },
+      { id: "admin-product-update", group: "Admin — Produk & Enrollment", method: "PATCH", path: "/mock-api/admin/products/{id}", access: "Admin", title: "Ubah produk / harga", desc: "Perubahan harga tidak mengubah snapshot order lama. Produk yang dinonaktifkan tetap dapat dipakai untuk review order lama.", params: [{ name: "id", value: "3" }], body: { price: 30000 } },
+      { id: "admin-users", group: "Admin — Produk & Enrollment", method: "GET", path: "/mock-api/admin/users", access: "Admin", title: "Cari pengguna", desc: "Pencarian nama atau email untuk form pemberian akses manual.", query: [{ name: "q", value: "rina" }] },
+      { id: "admin-user-enrollments", group: "Admin — Produk & Enrollment", method: "GET", path: "/mock-api/admin/users/{userId}/enrollments", access: "Admin", title: "Enrollment milik seorang pengguna", desc: "Menampilkan status aktif/terjadwal/kedaluwarsa/dicabut beserta sumbernya.", params: [{ name: "userId", value: "1" }] },
+      { id: "admin-enroll", group: "Admin — Produk & Enrollment", method: "POST", path: "/mock-api/admin/enrollments", access: "Admin", title: "Beri akses manual", desc: "Pilih productId ATAU resource. Untuk produk, durasi mengikuti produk bila durationDays tidak dikirim. Untuk resource langsung, durationDays wajib (null = permanen).", body: { userId: 1, productId: 5, durationDays: null, note: "Siswa sekolah mitra — batch Des" } },
+      { id: "admin-revoke", group: "Admin — Produk & Enrollment", method: "POST", path: "/mock-api/admin/enrollments/{enrollmentId}/revoke", access: "Admin", title: "Cabut enrollment", desc: "Wajib alasan. Akses langsung berakhir; baris enrollment dan progres pengguna tidak dihapus.", params: [{ name: "enrollmentId", value: "2" }], body: { reason: "Demo pencabutan akses" } },
+
+      // Admin rekening
+      { id: "admin-bank-list", group: "Admin — Rekening", method: "GET", path: "/mock-api/admin/bank-accounts", access: "Admin", title: "Semua rekening (admin)", desc: "Termasuk rekening nonaktif.", },
+      { id: "admin-bank-create", group: "Admin — Rekening", method: "POST", path: "/mock-api/admin/bank-accounts", access: "Admin", title: "Tambah rekening", desc: "bankName + accountNumber unik.", body: { bankName: "BRI", accountNumber: "1122334455", accountHolder: "PT Menara Sains dan Teknologi", notes: "Cantumkan nomor pesanan", isActive: true, sortOrder: 3 } },
+      { id: "admin-bank-update", group: "Admin — Rekening", method: "PATCH", path: "/mock-api/admin/bank-accounts/{id}", access: "Admin", title: "Ubah / nonaktifkan rekening", desc: "Menonaktifkan rekening membuatnya hilang dari daftar publik tanpa menghapus riwayat.", params: [{ name: "id", value: "1" }], body: { isActive: false } },
+    ];
+
+    const actorSelect = document.getElementById("actorSelect");
+    const endpointList = document.getElementById("endpointList");
+    const flowLogEl = document.getElementById("flowLog");
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+
+    async function api(method, path, body = null, actorOverride = state.actor) {
+      const started = performance.now();
+      const headers = {};
+      if (actorOverride && actorOverride !== "guest") headers["x-mock-user"] = actorOverride;
+      if (body !== null && body !== undefined && method !== "GET") headers["Content-Type"] = "application/json";
+      let res;
+      try {
+        res = await fetch(path, {
+          method,
+          headers,
+          body: body !== null && body !== undefined && method !== "GET" ? JSON.stringify(body) : undefined,
+        });
+      } catch (error) {
+        return { ok: false, status: 0, elapsedMs: Math.round(performance.now() - started), data: { ok: false, error: { code: "NETWORK_ERROR", message: String(error) } }, text: String(error) };
+      }
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = text; }
+      return { ok: res.ok, status: res.status, elapsedMs: Math.round(performance.now() - started), data, text, headers: Object.fromEntries(res.headers.entries()) };
+    }
+
+    function actorLabel(key) {
+      const found = state.meta?.actors?.find(actor => actor.key === key);
+      return found ? found.label : key;
+    }
+
+    async function loadMeta() {
+      const response = await api("GET", "/mock-api/meta", null, "guest");
+      if (!response.ok) return;
+      state.meta = response.data.data;
+      actorSelect.innerHTML = state.meta.actors
+        .map(actor => `<option value="${escapeHtml(actor.key)}">${escapeHtml(actor.label)}</option>`)
+        .join("");
+      actorSelect.value = state.actor;
+    }
+
+    function renderEndpointList() {
+      const groups = [];
+      for (const endpoint of endpoints) {
+        let group = groups.find(item => item.name === endpoint.group);
+        if (!group) { group = { name: endpoint.group, items: [] }; groups.push(group); }
+        group.items.push(endpoint);
+      }
+      endpointList.innerHTML = groups.map(group => `
+        <div class="endpoint-group">
+          <div class="endpoint-group-title">${escapeHtml(group.name)}</div>
+          ${group.items.map(endpoint => `
+            <button type="button" class="endpoint-btn ${state.currentEndpoint?.id === endpoint.id ? "active" : ""}" data-endpoint="${endpoint.id}">
+              <span class="method ${endpoint.method.toLowerCase()}">${endpoint.method}</span>
+              <span class="ep-title">${escapeHtml(endpoint.title)}</span>
+            </button>`).join("")}
+        </div>`).join("");
+    }
+
+    function pathParamDefault(param) {
+      if (param.value === "{{lastOrder}}") return state.lastOrderNo || "MSG-261221-4T8B2C";
+      return param.value;
+    }
+
+    function renderEndpoint(endpoint, options = {}) {
+      state.currentEndpoint = endpoint;
+      const methodBadge = document.getElementById("epMethod");
+      methodBadge.className = `method ${endpoint.method.toLowerCase()}`;
+      methodBadge.textContent = endpoint.method;
+      document.getElementById("epPath").textContent = endpoint.path;
+      const accessEl = document.getElementById("epAccess");
+      accessEl.textContent = endpoint.access;
+      accessEl.className = `access-tag ${endpoint.access.startsWith("Admin") ? "admin" : endpoint.access === "Publik" ? "" : "login"}`;
+      document.getElementById("epTitle").textContent = endpoint.title;
+      document.getElementById("epDesc").textContent = endpoint.desc;
+      document.getElementById("sendHint").textContent = `Aktor aktif: ${actorLabel(state.actor)} · header x-mock-user: ${state.actor}`;
+      renderEndpointList();
+
+      const fields = document.getElementById("fields");
+      const chunks = [];
+      for (const param of endpoint.params || []) {
+        const value = options.params?.[param.name] ?? pathParamDefault(param);
+        chunks.push(`<div class="field"><label for="param-${escapeHtml(param.name)}">Path: ${escapeHtml(param.name)}</label><input id="param-${escapeHtml(param.name)}" data-param="${escapeHtml(param.name)}" value="${escapeHtml(value)}" /></div>`);
+      }
+      for (const query of endpoint.query || []) {
+        const value = options.query?.[query.name] ?? query.value ?? "";
+        chunks.push(`<div class="field"><label for="query-${escapeHtml(query.name)}">Query: ${escapeHtml(query.name)}</label><input id="query-${escapeHtml(query.name)}" data-query="${escapeHtml(query.name)}" value="${escapeHtml(value)}" placeholder="${escapeHtml(query.placeholder || "")}" /></div>`);
+      }
+      if (endpoint.body !== undefined && endpoint.body !== null) {
+        const body = options.body ?? endpoint.body;
+        chunks.push(`<div class="field full"><label for="bodyInput">Body JSON</label><textarea id="bodyInput" spellcheck="false">${escapeHtml(JSON.stringify(body, null, 2))}</textarea></div>`);
+      }
+      fields.innerHTML = chunks.join("");
+    }
+
+    function showResponse(response, label = "") {
+      const meta = document.getElementById("responseMeta");
+      const pre = document.getElementById("responsePre");
+      meta.innerHTML = `<span class="status-code ${response.ok ? "ok" : "err"}">${response.status || "ERR"}</span><span>${escapeHtml(label)}</span><span>· ${response.elapsedMs} ms</span>`;
+      if (typeof response.data === "string") {
+        pre.textContent = response.data;
+      } else {
+        pre.textContent = JSON.stringify(response.data, null, 2);
+      }
+    }
+
+    function showHintResponse(message) {
+      document.getElementById("responseMeta").innerHTML = `<span>Info</span>`;
+      document.getElementById("responsePre").textContent = message;
+    }
+
+    async function sendCurrent() {
+      const endpoint = state.currentEndpoint;
+      if (!endpoint) return;
+      let path = endpoint.path;
+      for (const input of document.querySelectorAll("#fields [data-param]")) {
+        const name = input.dataset.param;
+        if (!input.value.trim()) { showHintResponse(`Path parameter "${name}" belum diisi.`); return; }
+        path = path.replace(`{${name}}`, encodeURIComponent(input.value.trim()));
+      }
+      const query = new URLSearchParams();
+      for (const input of document.querySelectorAll("#fields [data-query]")) {
+        if (input.value.trim() !== "") query.set(input.dataset.query, input.value.trim());
+      }
+      const queryString = query.toString();
+      if (queryString) path += `?${queryString}`;
+
+      let body = null;
+      const bodyInput = document.getElementById("bodyInput");
+      if (bodyInput) {
+        try { body = JSON.parse(bodyInput.value); }
+        catch (error) { showHintResponse(`Body JSON tidak valid: ${error.message}`); return; }
+      }
+
+      const response = await api(endpoint.method, path, body, state.actor);
+      showResponse(response, `${endpoint.method} ${path}`);
+      if (response.ok && response.data?.data?.order?.orderNo) {
+        state.lastOrderNo = response.data.data.order.orderNo;
+      }
+      await refreshState();
+    }
+
+    function renderFlowLog() {
+      if (state.flowLog.length === 0) {
+        flowLogEl.innerHTML = `<div class="flow-empty">Belum ada skenario dijalankan. Klik salah satu tombol untuk melihat alur backend bekerja.</div>`;
+        return;
+      }
+      flowLogEl.innerHTML = state.flowLog.map((entry, index) => `
+        <button type="button" class="flow-step ${entry.response.ok ? "" : "err"}" data-log="${index}" title="Klik untuk melihat response langkah ini">
+          <span class="num">${entry.response.ok ? index + 1 : "!"}</span>
+          <span>${escapeHtml(entry.label)}</span>
+          <span class="pill ${entry.response.ok ? "green" : "red"}">${entry.response.status || "ERR"}</span>
+        </button>`).join("");
+    }
+
+    async function step(label, method, path, body = null, actorOverride = state.actor) {
+      const response = await api(method, path, body, actorOverride);
+      state.flowLog.push({ label, response, method, path });
+      renderFlowLog();
+      if (!response.ok) {
+        const message = response.data?.error?.message || `HTTP ${response.status}`;
+        throw new Error(`${label}: ${message}`);
+      }
+      return response;
+    }
+
+    function syncActorUI(actorKey) {
+      state.actor = actorKey;
+      actorSelect.value = actorKey;
+      if (state.currentEndpoint) renderEndpoint(state.currentEndpoint);
+      else renderEndpointList();
+    }
+
+    async function runPurchaseFlow() {
+      state.busy = true;
+      document.getElementById("purchaseFlowBtn").disabled = true;
+      document.getElementById("manualFlowBtn").disabled = true;
+      state.flowLog = [];
+      renderFlowLog();
+      try {
+        await step("Reset data & masuk sebagai Rina", "POST", "/mock-api/reset", {}, "guest");
+        syncActorUI("user-1");
+        const create = await step("1 · Rina buat pesanan Level TK1", "POST", "/mock-api/orders", { productId: 3 }, "user-1");
+        const orderNo = create.data.data.order.orderNo;
+        state.lastOrderNo = orderNo;
+        const proof = await step("2 · Rina unggah bukti bayar", "POST", `/mock-api/orders/${orderNo}/proofs`, { filename: "bukti-transfer.jpg", mimeType: "image/jpeg", size: 245120, senderName: "Rina P." }, "user-1");
+        syncActorUI("admin-1");
+        const approve = await step("3 · Admin setujui pembayaran", "POST", `/mock-api/admin/orders/${orderNo}/approve`, { note: "Transfer terverifikasi" }, "admin-1");
+        syncActorUI("user-1");
+        const access = await step("4 · Rina cek akses aktif", "GET", "/mock-api/access/me", null, "user-1");
+        const learn = await step("5 · Halaman TK1 kini terbuka", "GET", "/mock-api/learn/levels/9", null, "user-1");
+
+        state.flowLog.push({
+          label: `Selesai · ${orderNo} disetujui · enrollment ${approve.data.data.enrollments[0]?.id ?? "-"} · akses aktif ${access.data.data.activeEnrollments.length}`,
+          response: access, method: "GET", path: "/mock-api/access/me",
+        });
+        renderFlowLog();
+        renderEndpoint(endpoints.find(item => item.id === "access-me"));
+        showResponse(access, "Hasil akhir · GET /mock-api/access/me");
+        await refreshState();
+      } catch (error) {
+        const last = state.flowLog.at(-1);
+        if (last) showResponse(last.response, `Gagal · ${last.label}`);
+        else showHintResponse(String(error));
+        state.flowLog.push({ label: `Error: ${error.message}`, response: { ok: false, status: 0, elapsedMs: 0, data: { error: String(error) } } });
+        renderFlowLog();
+      } finally {
+        state.busy = false;
+        document.getElementById("purchaseFlowBtn").disabled = false;
+        document.getElementById("manualFlowBtn").disabled = false;
+        await refreshState();
+      }
+    }
+
+    async function runManualFlow() {
+      state.busy = true;
+      document.getElementById("purchaseFlowBtn").disabled = true;
+      document.getElementById("manualFlowBtn").disabled = true;
+      state.flowLog = [];
+      renderFlowLog();
+      try {
+        await step("Reset data & masuk sebagai Admin", "POST", "/mock-api/reset", {}, "guest");
+        syncActorUI("admin-1");
+        await step("1 · Admin cari pengguna Rina", "GET", "/mock-api/admin/users?q=rina", null, "admin-1");
+        const granted = await step("2 · Admin beri akses Pelajaran 103 permanen", "POST", "/mock-api/admin/enrollments", { userId: 1, productId: 5, durationDays: null, note: "Siswa sekolah mitra — batch Des" }, "admin-1");
+        const enrollmentId = granted.data.data.enrollment.id;
+        syncActorUI("user-1");
+        const checkBefore = await step("3 · Rina cek akses lesson 103 → boleh", "GET", "/mock-api/access/check?resourceType=lesson&resourceId=103", null, "user-1");
+        const learnBefore = await step("4 · Halaman TK1: hanya Pelajaran 103 terbuka", "GET", "/mock-api/learn/levels/9", null, "user-1");
+        syncActorUI("admin-1");
+        const revoked = await step("5 · Admin cabut enrollment (wajib alasan)", "POST", `/mock-api/admin/enrollments/${enrollmentId}/revoke`, { reason: "Demo pencabutan akses" }, "admin-1");
+        syncActorUI("user-1");
+        const checkAfter = await step("6 · Rina cek ulang → kembali terkunci", "GET", "/mock-api/access/check?resourceType=lesson&resourceId=103", null, "user-1");
+        const history = await step("7 · Progres/riwayat enrollment tetap ada", "GET", "/mock-api/orders/my", null, "user-1");
+
+        state.flowLog.push({ label: `Selesai · enrollment ${enrollmentId} dibuat lalu dicabut · akses kembali terkunci, riwayat tetap ada`, response: checkAfter, method: "GET", path: "/mock-api/access/check?resourceType=lesson&resourceId=103" });
+        renderFlowLog();
+        renderEndpoint(endpoints.find(item => item.id === "access-check"), { query: { resourceType: "lesson", resourceId: "103" } });
+        showResponse(checkAfter, "Hasil akhir · GET /mock-api/access/check (setelah dicabut)");
+        await refreshState();
+      } catch (error) {
+        const last = state.flowLog.at(-1);
+        if (last) showResponse(last.response, `Gagal · ${last.label}`);
+        else showHintResponse(String(error));
+        state.flowLog.push({ label: `Error: ${error.message}`, response: { ok: false, status: 0, elapsedMs: 0, data: { error: String(error) } } });
+        renderFlowLog();
+      } finally {
+        state.busy = false;
+        document.getElementById("purchaseFlowBtn").disabled = false;
+        document.getElementById("manualFlowBtn").disabled = false;
+        await refreshState();
+      }
+    }
+
+    async function refreshState() {
+      const response = await api("GET", "/mock-api/debug/state", null, state.actor);
+      if (!response.ok) return;
+      const data = response.data.data;
+      const actor = data.actor;
+      const actorCard = document.getElementById("stateActor");
+      const actorSub = document.getElementById("stateActorSub");
+      actorCard.textContent = actor ? `${actor.name}` : "Tamu";
+      actorSub.textContent = actor ? `${actor.role} · header x-mock-user: ${state.actor}` : "Belum login — header x-mock-user tidak dikirim";
+
+      const accessValue = document.getElementById("stateAccess");
+      const accessSub = document.getElementById("stateAccessSub");
+      if (!actor) {
+        accessValue.textContent = "Belum login";
+        accessSub.textContent = "Login diperlukan untuk melihat akses";
+      } else if (actor.role !== "user") {
+        accessValue.textContent = "Bypass staf";
+        accessSub.textContent = "Admin/guru/manajer boleh membuka semua konten aktif";
+      } else if (data.activeEnrollments.length === 0) {
+        accessValue.textContent = "Tidak ada akses aktif";
+        accessSub.textContent = "Konten berbayar terkunci sampai ada enrollment";
+      } else {
+        const labels = [...new Set(data.activeEnrollments.flatMap(enrollment => enrollment.grants.map(grant => grant.label)))];
+        accessValue.innerHTML = `<span class="pill green">AKTIF</span>`;
+        accessSub.innerHTML = `<div class="chips">${labels.map(label => `<span class="pill indigo">${escapeHtml(label)}</span>`).join("")}</div>`;
+      }
+
+      const ordersValue = document.getElementById("stateOrders");
+      const ordersSub = document.getElementById("stateOrdersSub");
+      const orders = data.myOrders || [];
+      ordersValue.textContent = orders.length ? `${orders.length} pesanan` : "Belum ada pesanan";
+      ordersSub.innerHTML = orders.length
+        ? `<div class="chips">${orders.slice(0, 4).map(order => `<span class="pill ${order.status === "approved" ? "green" : order.status === "rejected" ? "red" : order.status === "payment_review" ? "amber" : "gray"}">${escapeHtml(order.orderNo)} · ${escapeHtml(order.status)}</span>`).join("")}</div>`
+        : "Buat pesanan untuk mencoba alur pembayaran";
+
+      const queueValue = document.getElementById("stateQueue");
+      const queueSub = document.getElementById("stateQueueSub");
+      if (data.adminQueueCount !== null) {
+        queueValue.innerHTML = `${data.adminQueueCount} <span class="pill amber">payment_review</span>`;
+        queueSub.textContent = `Total ${data.counts.orders} pesanan · ${data.counts.enrollments} enrollment`;
+      } else {
+        queueValue.textContent = "Khusus admin";
+        queueSub.textContent = `Data global: ${data.counts.paymentReview} pesanan menunggu · ${data.counts.enrollments} enrollment`;
+      }
+    }
+
+    async function resetData() {
+      const response = await api("POST", "/mock-api/reset", {}, "guest");
+      state.lastOrderNo = null;
+      state.flowLog = [];
+      renderFlowLog();
+      if (state.currentEndpoint) renderEndpoint(state.currentEndpoint);
+      showResponse(response, "POST /mock-api/reset");
+      await refreshState();
+    }
+
+    endpointList.addEventListener("click", event => {
+      const button = event.target.closest("[data-endpoint]");
+      if (!button) return;
+      const endpoint = endpoints.find(item => item.id === button.dataset.endpoint);
+      if (!endpoint) return;
+      renderEndpoint(endpoint);
+      showHintResponse(`Endpoint dipilih: ${endpoint.method} ${endpoint.path}\nIsi parameter bila perlu, lalu klik "Kirim request".`);
+    });
+
+    flowLogEl.addEventListener("click", event => {
+      const button = event.target.closest("[data-log]");
+      if (!button) return;
+      const entry = state.flowLog[Number(button.dataset.log)];
+      if (!entry) return;
+      showResponse(entry.response, `${entry.method || ""} ${entry.path || entry.label}`);
+    });
+
+    actorSelect.addEventListener("change", async () => {
+      syncActorUI(actorSelect.value);
+      await refreshState();
+    });
+    document.getElementById("sendBtn").addEventListener("click", sendCurrent);
+    document.getElementById("purchaseFlowBtn").addEventListener("click", runPurchaseFlow);
+    document.getElementById("manualFlowBtn").addEventListener("click", runManualFlow);
+    document.getElementById("resetBtn").addEventListener("click", resetData);
+
+    (async function init() {
+      renderEndpointList();
+      await loadMeta();
+      await refreshState();
+      renderEndpoint(endpoints[0]);
+      showHintResponse("Pilih endpoint di kiri atau jalankan skenario cepat di atas.\nResponse API akan tampil di sini.");
+      const autoFlow = new URLSearchParams(window.location.search).get("flow");
+      if (autoFlow === "purchase") setTimeout(runPurchaseFlow, 80);
+      if (autoFlow === "manual") setTimeout(runManualFlow, 80);
+    })();
+  </script>
+</body>
+</html>

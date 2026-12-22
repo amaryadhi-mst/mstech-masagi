@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mockup Mobile — Langganan MSTech Masagi</title>
+  <style>
+    :root {
+      --indigo: #4f46e5;
+      --violet: #7c3aed;
+      --ink: #172033;
+      --muted: #6b7794;
+      --line: #e4e9f6;
+      --bg: #f4f6ff;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: #eef2ff;
+    }
+    button { font-family: inherit; }
+
+    /* ---------- Top bar (single-screen mode) ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      padding: 13px 24px;
+      background: #0f172a; color: #fff;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, .18);
+    }
+    .topbar__brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      font-weight: 900; font-size: 16px;
+    }
+    .brand-text b { display: block; font-size: 13px; font-weight: 900; line-height: 1.2; }
+    .brand-text span { font-size: 9.5px; color: #94a3b8; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 360px; align-items: center; }
+    .group-label { font-size: 9px; letter-spacing: .9px; text-transform: uppercase; color: #94a3b8; font-weight: 900; margin: 0 3px 0 7px; }
+    .tab-btn {
+      border: 1px solid #334155; background: #1e293b; color: #cbd5e1;
+      border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .tab-btn.active { background: #6366f1; border-color: #818cf8; color: #fff; }
+    .view-all-btn {
+      border: 1px solid #475569; background: #1e293b; color: #e2e8f0;
+      border-radius: 999px; padding: 8px 12px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .view-all-btn:hover { background: #334155; }
+
+    /* ---------- Workspace ---------- */
+    .workspace {
+      max-width: 1240px; margin: 0 auto; padding: 26px 20px 50px;
+      display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; align-items: start;
+    }
+    .notes-panel {
+      position: sticky; top: 92px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 24px;
+      padding: 20px; box-shadow: 0 15px 30px rgba(30, 41, 59, .06);
+    }
+    .notes-kicker { font-size: 10px; font-weight: 900; letter-spacing: 1.1px; text-transform: uppercase; color: #6366f1; margin: 0 0 8px; }
+    .notes-panel h2 { font-size: 20px; font-weight: 900; line-height: 1.15; margin: 0 0 6px; }
+    .notes-desc { font-size: 12px; color: #64748b; line-height: 1.55; margin: 0 0 13px; }
+    .notes-panel ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .notes-panel li { display: flex; gap: 7px; font-size: 11.5px; line-height: 1.45; color: #334155; }
+    .notes-panel li:before { content: "✓"; color: #4f46e5; font-weight: 900; flex: none; }
+    .notes-extra { margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf0f7; font-size: 10.5px; color: #8490a8; line-height: 1.5; }
+    .stage { display: flex; justify-content: center; min-width: 0; }
+
+    /* ---------- Phone ---------- */
+    .phone-wrap { display: none; flex-direction: column; align-items: center; }
+    .phone-wrap.is-active { display: flex; }
+    .phone-caption { display: none; width: 390px; align-items: center; gap: 9px; margin-bottom: 9px; }
+    .cap-no { width: 28px; height: 28px; border-radius: 9px; background: #4f46e5; color: #fff; font-weight: 900; font-size: 11px; display: grid; place-items: center; flex: none; }
+    .phone-caption strong { display: block; font-size: 13px; font-weight: 900; color: #1e293b; line-height: 1.2; }
+    .phone-caption span { font-size: 10px; color: #64748b; }
+    .phone {
+      width: 390px; height: 844px; padding: 10px; flex: none;
+      background: #0f172a; border-radius: 48px;
+      box-shadow: 0 30px 60px rgba(30, 41, 59, .28), inset 0 0 0 1px rgba(255, 255, 255, .08);
+    }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 38px;
+      overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+      background: var(--bg); position: relative;
+      display: flex; flex-direction: column;
+    }
+    .phone-screen::-webkit-scrollbar { display: none; }
+
+    /* ---------- Overview mode ---------- */
+    .overview-intro { display: none; max-width: 1720px; margin: 0 auto 22px; color: #1e293b; }
+    .overview-intro h1 { margin: 0 0 6px; font-size: 26px; font-weight: 900; letter-spacing: -.4px; }
+    .overview-intro p { margin: 0; color: #64748b; font-size: 13px; }
+    body.overview { background: #eef2ff; }
+    body.overview .topbar,
+    body.overview .notes-panel { display: none; }
+    body.overview .overview-intro { display: block; }
+    body.overview .workspace { display: block; max-width: none; padding: 28px 24px 36px; }
+    body.overview .stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 30px 26px; }
+    body.overview .phone-wrap { display: flex; }
+    body.overview .phone-caption { display: flex; }
+
+    /* ---------- Shared phone UI ---------- */
+    .statusbar {
+      height: 30px; flex: none; display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 22px 0; font-size: 11px; font-weight: 900; letter-spacing: .2px; z-index: 20; position: relative;
+    }
+    .status-right { display: flex; gap: 5px; align-items: center; }
+    .sig { font-size: 8px; letter-spacing: -1px; }
+    .battery { width: 18px; height: 9px; border: 1.5px solid currentColor; border-radius: 2px; padding: 1px; display: inline-flex; }
+    .battery i { display: block; width: 75%; height: 100%; background: currentColor; border-radius: 1px; }
+    .screen-content { padding: 6px 16px 18px; flex: 1; }
+    .topline { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin: 4px 0 12px; }
+    .eyebrow { font-size: 10px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: #7c86a3; line-height: 1.3; }
+    .eyebrow.admin { color: #7c3aed; }
+    .page-title { font-size: 24px; line-height: 1.12; margin: 2px 0 0; font-weight: 900; letter-spacing: -.4px; }
+    .page-title.sm { font-size: 20px; }
+    .page-title.xs { font-size: 18px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; flex: none;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff;
+      display: grid; place-items: center; font-weight: 900; font-size: 13px;
+    }
+    .avatar.sm { width: 34px; height: 34px; font-size: 11px; }
+    .icon-btn { border: 1px solid #e2e7f4; background: #fff; border-radius: 12px; width: 34px; height: 34px; display: grid; place-items: center; font-size: 16px; color: #4f46e5; padding: 0; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: #6b7794; }
+    .small { font-size: 11px; }
+    .normal { font-weight: 600; text-transform: none; letter-spacing: 0; }
+    .link { color: #4f46e5; font-weight: 900; font-size: 11px; cursor: pointer; white-space: nowrap; }
+    .center { text-align: center; }
+    .divider { height: 1px; background: #e8ebf7; margin: 10px 0; }
+    .section-head, .section-row { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; gap: 8px; }
+    .section-head h3, .section-row h3 { font-size: 14px; margin: 0; font-weight: 900; }
+    .section-label {
+      font-size: 10.5px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase; color: #6b7794;
+      margin: 14px 2px 7px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    }
+    .microcopy { font-size: 9.5px; color: #8a95ae; line-height: 1.35; }
+
+    /* Buttons */
+    .btn {
+      border: none; border-radius: 14px; min-height: 46px; padding: 10px 16px;
+      font-weight: 900; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; line-height: 1.1; text-decoration: none;
+    }
+    .btn-sm { min-height: 36px; padding: 8px 12px; font-size: 11.5px; border-radius: 12px; }
+    .btn-xs { min-height: 30px; padding: 6px 11px; font-size: 10.5px; border-radius: 10px; }
+    .btn-block { display: flex; width: 100%; }
+    .btn-primary { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; box-shadow: 0 8px 16px rgba(79, 70, 229, .22); }
+    .btn-outline { background: #fff; border: 1.5px solid #c7d2fe; color: #4338ca; }
+    .btn-white { background: #fff; color: #4338ca; }
+    .btn-green { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .btn-danger-outline { background: #fff; border: 1.5px solid #fca5a5; color: #b91c1c; }
+
+    /* Pills */
+    .pill {
+      display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 8px;
+      font-size: 9px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase; line-height: 1.1; white-space: nowrap;
+    }
+    .pill.green { background: #dcfce7; color: #15803d; }
+    .pill.amber { background: #fef3c7; color: #b45309; }
+    .pill.red { background: #fee2e2; color: #b91c1c; }
+    .pill.indigo { background: #e0e7ff; color: #4338ca; }
+    .pill.violet { background: #f3e8ff; color: #7e22ce; }
+    .pill.gray { background: #eef1f7; color: #64748b; }
+
+    /* U1 — hero & plans */
+    .hero-card {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed 65%, #a855f7);
+      border-radius: 26px; padding: 18px; color: #fff;
+      box-shadow: 0 16px 30px rgba(79, 70, 229, .22); position: relative; overflow: hidden;
+    }
+    .hero-card:after { content: ""; position: absolute; right: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255, 255, 255, .1); }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+    .hero-label { font-size: 10px; font-weight: 900; letter-spacing: .8px; background: rgba(255, 255, 255, .16); padding: 5px 9px; border-radius: 999px; }
+    .hero-card h2 { font-size: 26px; line-height: 1.1; margin: 10px 0 4px; font-weight: 900; position: relative; z-index: 1; }
+    .hero-card p { font-size: 12px; margin: 0; color: #e0e7ff; position: relative; z-index: 1; }
+    .hero-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; position: relative; z-index: 1; }
+    .hero-chip { font-size: 10px; font-weight: 800; padding: 5px 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
+    .plan-row { display: flex; gap: 10px; }
+    .plan-card { flex: 1; background: #fff; border: 1.5px solid #e3e8f7; border-radius: 18px; padding: 12px; position: relative; box-shadow: 0 6px 14px rgba(30, 41, 59, .04); }
+    .plan-card.soft { background: #f7f5ff; border-color: #e9d5ff; }
+    .plan-badge { position: absolute; top: -9px; left: 10px; background: #f59e0b; color: #fff; border-radius: 999px; padding: 3px 7px; font-size: 8px; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
+    .plan-name { font-weight: 900; font-size: 12.5px; margin-top: 4px; }
+    .plan-dur { font-size: 10px; color: #6b7794; margin: 1px 0 6px; }
+    .price { font-size: 18px; font-weight: 900; color: #312e81; line-height: 1.1; }
+    .price.sm { font-size: 17px; }
+    .plan-card .price { margin-bottom: 9px; }
+    .save-note { font-size: 9px; color: #15803d; font-weight: 800; margin: -3px 0 5px; }
+    .mini-list { display: flex; flex-direction: column; gap: 7px; }
+    .mini-item { display: flex; align-items: center; gap: 9px; background: #fff; border: 1px solid #e6eaf7; border-radius: 15px; padding: 9px 10px; }
+    .mini-ico { width: 32px; height: 32px; border-radius: 10px; background: #eef2ff; display: grid; place-items: center; font-size: 16px; flex: none; }
+    .mini-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .mini-main b { font-size: 11.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-main span { font-size: 9.5px; color: #6b7794; line-height: 1.3; }
+    .mini-price { font-size: 11px; font-weight: 900; color: #312e81; white-space: nowrap; }
+    .chev { font-size: 18px; color: #a3aec6; font-weight: 700; line-height: 1; flex: none; }
+
+    /* Bottom navigation */
+    .bottomnav {
+      flex: none; display: flex; justify-content: space-around; align-items: center;
+      background: rgba(255, 255, 255, .97); border-top: 1px solid #e6eaf7;
+      padding: 7px 6px 10px; position: sticky; bottom: 0; z-index: 10;
+    }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; font-weight: 800; color: #93a0ba; min-width: 54px; padding: 4px 8px; border-radius: 14px; }
+    .nav-item .nav-ico { font-size: 17px; line-height: 1; }
+    .nav-item.active { color: #4338ca; background: #eef2ff; }
+    .nav-badge { position: relative; }
+    .nav-badge:after {
+      content: attr(data-count); position: absolute; top: -1px; right: -2px;
+      background: #ef4444; color: #fff; font-size: 8px; font-weight: 900; border-radius: 999px; padding: 1px 4px; line-height: 1.25;
+    }
+
+    /* U2 catalog */
+    .search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e7f4; border-radius: 14px; padding: 11px 12px; font-size: 11.5px; color: #8a95ae; margin-bottom: 10px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; padding: 1px 0 3px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { border: 1px solid #dfe5f3; background: #fff; color: #5f6c88; border-radius: 999px; padding: 7px 11px; font-size: 10px; font-weight: 800; flex: none; }
+    .chip.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .featured { display: flex; justify-content: space-between; gap: 8px; background: linear-gradient(135deg, #eef2ff, #f5f3ff); border: 1px solid #dbe2fb; border-radius: 18px; padding: 12px; margin: 10px 0 2px; }
+    .featured h3 { font-size: 14px; margin: 6px 0 2px; font-weight: 900; }
+    .featured p { font-size: 10px; color: #6b7794; margin: 0; line-height: 1.35; }
+    .featured-price { text-align: right; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 7px; flex: none; }
+    .featured-price b { font-size: 14px; color: #312e81; white-space: nowrap; }
+    .product-card { background: #fff; border: 1px solid #e4e9f6; border-radius: 17px; padding: 11px 12px; box-shadow: 0 6px 14px rgba(30, 41, 59, .035); margin-bottom: 8px; }
+    .product-card h4 { margin: 7px 0 2px; font-size: 12.5px; font-weight: 900; line-height: 1.2; }
+    .product-card p { margin: 0 0 8px; font-size: 10px; color: #6b7794; line-height: 1.35; }
+    .dur { font-size: 9px; color: #7c86a3; font-weight: 800; }
+
+    /* U3 learning */
+    .appbar-inline { display: flex; align-items: center; gap: 8px; padding: 3px 0 10px; font-size: 13px; font-weight: 900; }
+    .appbar-inline .back, .back { font-size: 25px; line-height: 1; color: #4f46e5; font-weight: 500; width: 24px; text-align: left; flex: none; }
+    .appbar-inline .help, .appbar-inline .link { margin-left: auto; }
+    .level-head { display: flex; gap: 11px; align-items: center; margin: 2px 0 10px; }
+    .level-emoji { width: 48px; height: 48px; border-radius: 16px; background: linear-gradient(135deg, #fde68a, #f59e0b); display: grid; place-items: center; font-size: 25px; flex: none; }
+    .level-head p { margin: 3px 0 0; }
+    .progress-card { background: #fff; border: 1px solid #e4e9f6; border-radius: 14px; padding: 10px 12px; margin-bottom: 4px; }
+    .progress { height: 6px; background: #e8ebf7; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress i { display: block; height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); border-radius: 999px; }
+    .lesson-item { display: flex; align-items: center; gap: 9px; background: #fff; border: 1px solid #e4e9f6; border-radius: 15px; padding: 9px 10px; margin-bottom: 6px; }
+    .lesson-item.open { border-color: #c7d2fe; }
+    .lesson-item.locked { background: #f8f9ff; border-style: dashed; border-color: #d7def1; }
+    .lesson-ico { width: 32px; height: 32px; border-radius: 11px; background: #eef2ff; color: #4338ca; font-size: 12px; font-weight: 900; display: grid; place-items: center; flex: none; }
+    .lesson-ico.done { background: #dcfce7; color: #15803d; }
+    .lesson-item.locked .lesson-ico { background: #eef1f7; color: #94a3b8; font-size: 14px; }
+    .lesson-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .lesson-main b { font-size: 11.5px; font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lesson-main span { font-size: 9.5px; color: #6b7794; margin-top: 1px; line-height: 1.3; }
+    .mini-lock { font-size: 9px; font-weight: 900; color: #4f46e5; background: #eef2ff; border-radius: 999px; padding: 5px 8px; flex: none; }
+    .sticky-cta {
+      flex: none; position: sticky; bottom: 0; z-index: 12; background: rgba(255, 255, 255, .97);
+      border-top: 1px solid #e0e6f5; box-shadow: 0 -10px 25px rgba(30, 41, 59, .08);
+      padding: 11px 14px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .sticky-info { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 120px; }
+    .sticky-info b { font-size: 15px; font-weight: 900; color: #312e81; }
+    .sticky-cta .btn { min-height: 42px; padding: 10px 14px; flex: none; }
+    .sticky-cta .microcopy { width: 100%; text-align: center; }
+
+    /* U4 sheet */
+    .underlay { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .dim-content { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .skeleton-line { height: 13px; border-radius: 999px; background: #e5eaff; }
+    .skeleton-line.w60 { width: 60%; } .skeleton-line.w80 { width: 80%; } .skeleton-line.w40 { width: 40%; }
+    .skeleton-card { height: 52px; border-radius: 14px; background: #e9edfc; margin-top: 2px; }
+    .sheet-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .5); z-index: 5; }
+    .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: #fff; border-radius: 26px 26px 0 0; padding: 10px 17px 18px; box-shadow: 0 -15px 35px rgba(15, 23, 42, .18); max-height: 80%; overflow-y: auto; }
+    .drag-handle { width: 38px; height: 4px; border-radius: 99px; background: #d4dbf0; margin: 0 auto 10px; }
+    .sheet-title { font-size: 21px; font-weight: 900; margin: 6px 0 0; line-height: 1.15; }
+    .sheet-price { font-size: 27px; font-weight: 900; color: #312e81; margin: 12px 0 2px; }
+    .sheet-price span { font-size: 10.5px; color: #6b7794; font-weight: 700; margin-left: 4px; }
+    .sheet-label { font-size: 10px; text-transform: uppercase; font-weight: 900; letter-spacing: .5px; color: #6b7794; margin-bottom: 6px; }
+    .check-list { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 7px; }
+    .check-list li { display: flex; gap: 7px; align-items: flex-start; font-size: 11px; font-weight: 700; line-height: 1.35; }
+    .check-list li span { color: #16a34a; font-weight: 900; background: #dcfce7; border-radius: 50%; width: 16px; height: 16px; display: grid; place-items: center; font-size: 9px; flex: none; margin-top: 1px; }
+    .info-box { display: flex; gap: 8px; align-items: flex-start; background: #f5f7ff; border: 1px solid #e0e7ff; border-radius: 14px; padding: 9px 10px; font-size: 10.5px; line-height: 1.35; }
+    .ib-ico { font-size: 15px; line-height: 1.2; }
+    .info-box b { display: block; font-size: 10.5px; font-weight: 900; }
+    .info-box span { color: #6b7794; }
+    .info-box.green-info { background: #f0fdf4; border-color: #bbf7d0; }
+    .info-box.green-info b { color: #166534; }
+    .total-row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 9px; font-size: 11px; font-weight: 800; }
+    .total-row b { font-size: 19px; font-weight: 900; color: #312e81; }
+
+    /* U5 payment */
+    .stepper { display: flex; align-items: center; gap: 5px; margin: 3px 0 10px; }
+    .step { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 800; color: #94a3b8; white-space: nowrap; }
+    .step i { width: 18px; height: 18px; border-radius: 50%; background: #e6eaf5; display: grid; place-items: center; font-style: normal; font-size: 9px; font-weight: 900; color: #7c86a3; }
+    .step.done { color: #15803d; } .step.done i { background: #dcfce7; color: #15803d; }
+    .step.active { color: #4338ca; } .step.active i { background: #4f46e5; color: #fff; }
+    .step-line { height: 1.5px; background: #dfe5f3; flex: 1; }
+    .step-line.done { background: #86efac; }
+    .pay-card { background: #fff; border: 1px solid #e2e7f4; border-radius: 18px; padding: 12px; box-shadow: 0 6px 14px rgba(30, 41, 59, .04); }
+    .order-no { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 800; letter-spacing: .2px; margin: 4px 0 5px; }
+    .order-no span, .amount span { color: #4f46e5; font-size: 12px; cursor: pointer; margin-left: 4px; }
+    .countdown { font-size: 9.5px; color: #b45309; background: #fff7e6; border-radius: 8px; padding: 5px 7px; margin-bottom: 8px; }
+    .amount-line { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #dfe5f3; padding-top: 8px; font-size: 11px; font-weight: 800; }
+    .amount { font-size: 19px; font-weight: 900; color: #312e81; }
+    .bank-card { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e7f4; border-radius: 14px; padding: 8px 10px; margin-bottom: 6px; }
+    .bank-card.compact { padding: 6px 10px; opacity: .88; }
+    .bank-logo { width: 40px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-size: 8px; font-weight: 900; color: #fff; flex: none; }
+    .bank-logo.bca { background: #0b6fb8; } .bank-logo.mandiri { background: #d99a00; }
+    .bank-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .bank-main b { font-size: 12px; letter-spacing: .4px; font-weight: 900; }
+    .bank-main span { font-size: 8.5px; color: #6b7794; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .copy-btn { border: none; background: #eef2ff; color: #4338ca; font-size: 9px; font-weight: 900; border-radius: 8px; padding: 6px 8px; }
+    .note-line { font-size: 9px; color: #6b7794; line-height: 1.35; margin: 2px 2px 0; }
+    .upload-box { display: flex; align-items: center; gap: 9px; border: 1.5px dashed #a5b4fc; border-radius: 14px; padding: 9px 10px; background: #f8faff; }
+    .upload-ico { font-size: 20px; width: 36px; height: 36px; border-radius: 11px; background: #e0e7ff; display: grid; place-items: center; flex: none; }
+    .upload-box div:last-child { display: flex; flex-direction: column; }
+    .upload-box b { font-size: 10.5px; font-weight: 900; }
+    .upload-box span { font-size: 9px; color: #6b7794; }
+    .input-fake { display: flex; align-items: center; background: #fff; border: 1px solid #e2e7f4; border-radius: 12px; padding: 10px 11px; font-size: 10px; color: #94a3b8; margin: 7px 0 9px; min-height: 38px; }
+
+    /* U6 review status */
+    .status-hero { display: flex; gap: 10px; align-items: flex-start; border-radius: 18px; padding: 12px; border: 1px solid; }
+    .status-hero.amber { background: #fff9ec; border-color: #fde68a; }
+    .status-emoji { font-size: 24px; line-height: 1; flex: none; }
+    .status-hero h2 { font-size: 14px; font-weight: 900; margin: 2px 0 3px; line-height: 1.25; }
+    .status-hero p { font-size: 10px; color: #7c6a4d; line-height: 1.4; margin: 0; }
+    .timeline { display: flex; flex-direction: column; margin: 2px 0 10px 8px; padding-left: 15px; border-left: 2px solid #e3e8f6; }
+    .tl { position: relative; padding-bottom: 12px; }
+    .tl i { position: absolute; left: -25px; top: -1px; width: 18px; height: 18px; border-radius: 50%; background: #e6eaf5; color: #94a3b8; font-size: 9px; display: grid; place-items: center; font-style: normal; font-weight: 900; border: 2px solid #f4f6ff; }
+    .tl.done i { background: #dcfce7; color: #15803d; }
+    .tl.current i { background: #f59e0b; color: #fff; box-shadow: 0 0 0 4px #fef3c7; }
+    .tl div { display: flex; flex-direction: column; }
+    .tl b { font-size: 11px; font-weight: 900; }
+    .tl span { font-size: 9.5px; color: #6b7794; margin-top: 1px; }
+    .tl.pending b, .tl.pending span, .tl.pending i { color: #9aa5bc; }
+    .proof-row { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e7f4; border-radius: 13px; padding: 8px 10px; margin-bottom: 9px; }
+    .proof-thumb { width: 34px; height: 34px; border-radius: 9px; background: #eef2ff; display: grid; place-items: center; font-size: 19px; }
+    .proof-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .proof-main b { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .proof-main span { font-size: 9px; color: #6b7794; }
+
+    /* U7 orders */
+    .order-card { background: #fff; border: 1px solid #e2e7f4; border-radius: 17px; padding: 12px; margin-bottom: 9px; box-shadow: 0 6px 14px rgba(30, 41, 59, .035); }
+    .order-card.rejected { border-color: #fecaca; }
+    .order-card.approved { border-color: #bbf7d0; }
+    .order-card h4 { font-size: 13px; margin: 5px 0 0; font-weight: 900; }
+    .order-card > .row-between > b { font-size: 13px; font-weight: 900; color: #312e81; white-space: nowrap; }
+    .order-meta { font-size: 9px; color: #8a95ae; margin: 5px 0 8px; }
+    .reject-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 11px; padding: 8px 9px; margin-bottom: 9px; display: flex; flex-direction: column; gap: 2px; }
+    .reject-box b { font-size: 9px; text-transform: uppercase; letter-spacing: .4px; color: #b91c1c; }
+    .reject-box span { font-size: 10px; line-height: 1.35; color: #7f1d1d; }
+
+    /* Admin */
+    .summary-strip { display: flex; gap: 6px; background: #fff; border: 1px solid #e2e7f4; border-radius: 16px; padding: 9px 4px; margin-bottom: 9px; }
+    .summary-strip > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; border-right: 1px solid #edf0f8; }
+    .summary-strip > div:last-child { border-right: none; }
+    .summary-strip b { font-size: 19px; font-weight: 900; color: #312e81; line-height: 1.05; }
+    .summary-strip span { font-size: 8px; color: #7c86a3; font-weight: 800; text-align: center; line-height: 1.2; }
+    .badge-bell { position: relative; font-size: 20px; width: 38px; height: 38px; border-radius: 13px; background: #fff; border: 1px solid #e5e9f5; display: grid; place-items: center; }
+    .badge-bell i { position: absolute; top: -4px; right: -5px; background: #ef4444; color: #fff; font-size: 9px; font-style: normal; font-weight: 900; border-radius: 999px; min-width: 17px; height: 17px; display: grid; place-items: center; padding: 0 4px; }
+    .verify-card { background: #fff; border: 1px solid #e2e7f4; border-radius: 16px; padding: 10px 11px; margin-bottom: 8px; }
+    .user-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .user-line > div:last-child { display: flex; flex-direction: column; min-width: 0; }
+    .user-line b { font-size: 11.5px; font-weight: 900; }
+    .user-line span { font-size: 9.5px; color: #6b7794; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .verify-prod { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; font-weight: 800; background: #f7f8ff; border-radius: 10px; padding: 7px 8px; margin: 8px 0 7px; }
+    .verify-prod b { color: #312e81; font-weight: 900; white-space: nowrap; }
+    .buyer-card { padding: 11px 12px; margin-bottom: 2px; }
+    .proof-preview { position: relative; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); border-radius: 16px; padding: 12px; display: flex; justify-content: center; margin-bottom: 8px; }
+    .receipt { width: 200px; background: #fff; border-radius: 8px; padding: 10px 11px; box-shadow: 0 8px 18px rgba(15, 23, 42, .18); transform: rotate(-1deg); position: relative; font-family: ui-monospace, Menlo, monospace; }
+    .receipt-head { font-size: 9px; letter-spacing: 1px; font-weight: 900; color: #64748b; text-align: center; }
+    .receipt-amount { font-size: 21px; font-weight: 900; text-align: center; color: #0f766e; margin: 5px 0 7px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 6px; }
+    .receipt-row { display: flex; justify-content: space-between; gap: 6px; font-size: 7px; margin-top: 3px; color: #475569; }
+    .receipt-row b { font-size: 7px; }
+    .receipt-stamp { position: absolute; right: 8px; top: 34px; color: #16a34a; border: 1.5px solid #16a34a; border-radius: 4px; font-size: 7px; font-weight: 900; padding: 2px 4px; transform: rotate(-9deg); letter-spacing: .4px; }
+    .zoom-hint { position: absolute; right: 9px; bottom: 9px; background: rgba(15, 23, 42, .72); color: #fff; font-size: 8.5px; font-weight: 800; padding: 5px 8px; border-radius: 999px; }
+    .checklist { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .checklist label { display: flex; align-items: center; gap: 4px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 999px; padding: 5px 8px; font-size: 8.5px; font-weight: 800; }
+    .tick { display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #16a34a; color: #fff; font-size: 8px; font-weight: 900; }
+    .input-fake.textarea { align-items: flex-start; min-height: 46px; font-size: 9.5px; color: #94a3b8; line-height: 1.35; }
+    .admin-actions { display: flex; gap: 8px; margin-top: 9px; }
+    .admin-actions .btn { flex: 1; min-height: 44px; }
+    .admin-product { background: #fff; border: 1px solid #e2e7f4; border-radius: 16px; padding: 10px 11px; margin-bottom: 7px; }
+    .admin-product h4 { font-size: 12px; font-weight: 900; margin: 5px 0 6px; line-height: 1.2; }
+    .admin-product .row-between:last-child { font-size: 10px; }
+    .edit-link { color: #4f46e5; font-weight: 900; font-size: 10px; cursor: pointer; margin-left: 8px; }
+    .switch { width: 32px; height: 19px; border-radius: 999px; background: #d7deee; position: relative; display: inline-block; flex: none; }
+    .switch:after { content: ""; position: absolute; left: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .2); }
+    .switch.on { background: #4f46e5; } .switch.on:after { left: 15px; }
+    .quick-price { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #e2e7f4; border-radius: 12px; padding: 8px 10px; margin-bottom: 6px; font-size: 9.5px; font-weight: 800; }
+    .quick-price > span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quick-price b { font-size: 10px; color: #312e81; white-space: nowrap; }
+    .step-label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 900; margin: 10px 0 6px; }
+    .step-label i { width: 18px; height: 18px; border-radius: 50%; background: #ede9fe; color: #6d28d9; font-style: normal; display: grid; place-items: center; font-size: 9px; font-weight: 900; }
+    .selected-user { display: flex; align-items: center; gap: 8px; background: #fff; border: 1.5px solid #c7d2fe; border-radius: 14px; padding: 8px 10px; }
+    .selected-user > div:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .selected-user b { font-size: 11px; font-weight: 900; } .selected-user span { font-size: 9px; color: #6b7794; }
+    .seg-control { display: flex; background: #e9edfb; border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 6px; }
+    .seg-control button { flex: 1; border: none; background: transparent; border-radius: 9px; padding: 7px 8px; font-size: 10px; font-weight: 900; color: #6b7794; }
+    .seg-control button.active { background: #fff; color: #4338ca; box-shadow: 0 2px 5px rgba(30, 41, 59, .08); }
+    .select-card { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid #e2e7f4; border-radius: 13px; padding: 9px 10px; }
+    .select-card div { display: flex; flex-direction: column; } .select-card b { font-size: 11px; font-weight: 900; } .select-card span { font-size: 9px; color: #6b7794; }
+    .field-row { display: flex; gap: 7px; margin-bottom: 6px; }
+    .field-box { flex: 1; display: flex; flex-direction: column; gap: 1px; background: #fff; border: 1px solid #e2e7f4; border-radius: 12px; padding: 8px 10px; min-width: 0; }
+    .field-box span { font-size: 8.5px; color: #7c86a3; font-weight: 700; } .field-box b { font-size: 10.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .perm-line { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: #4b5873; margin: 3px 2px 8px; }
+    .checkbox { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid #c5cfe6; display: inline-block; background: #fff; flex: none; }
+    .note-field { margin-bottom: 10px; flex: none; }
+
+    @media (max-width: 900px) {
+      .workspace { display: block; padding: 16px 12px 36px; }
+      .notes-panel { margin-top: 20px; position: static; }
+      .topbar { padding: 12px; gap: 10px; }
+      .tabs { min-width: 0; order: 3; flex-basis: 100%; }
+      .stage { overflow-x: auto; justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-text">
+        <b>MSTech Masagi</b>
+        <span>Mockup Mobile · Rancangan v1.0</span>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Pilih layar mockup"></nav>
+    <button class="view-all-btn" id="viewAllBtn" type="button">Tampilkan semua layar</button>
+  </header>
+
+  <div class="overview-intro" id="overviewIntro">
+    <h1>Mockup mobile — Langganan &amp; Akses Belajar MSTech Masagi</h1>
+    <p>Semua layar untuk kelompok yang dipilih. Harga, nama, nomor rekening, dan tanggal hanyalah contoh rancangan.</p>
+  </div>
+
+  <div class="workspace">
+    <aside class="notes-panel" aria-live="polite">
+      <p class="notes-kicker">Catatan desain</p>
+      <h2 id="notesTitle">Ringkasan Akses</h2>
+      <p class="notes-desc" id="notesDesc"></p>
+      <ul id="notesList"></ul>
+      <div class="notes-extra">Mockup ini hanya rancangan visual. Harga, rekening, nama pengguna, nomor pesanan, dan tanggal adalah contoh. Belum ada fitur langganan yang diimplementasikan.</div>
+    </aside>
+    <main class="stage" id="stage"></main>
+  </div>
+
+  <script>
+    const sb = `
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="status-right"><span class="sig">▂▄▆</span><span>5G</span><span class="battery"><i></i></span></span>
+      </div>`;
+
+    const userNav = (active) => `
+      <nav class="bottomnav" aria-label="Navigasi pengguna">
+        <div class="nav-item ${active === "beranda" ? "active" : ""}"><span class="nav-ico">🏠</span><span>Beranda</span></div>
+        <div class="nav-item ${active === "belajar" ? "active" : ""}"><span class="nav-ico">📚</span><span>Belajar</span></div>
+        <div class="nav-item ${active === "langganan" ? "active" : ""}"><span class="nav-ico">✨</span><span>Langganan</span></div>
+        <div class="nav-item ${active === "profil" ? "active" : ""}"><span class="nav-ico">👤</span><span>Profil</span></div>
+      </nav>`;
+
+    const adminNav = (active) => `
+      <nav class="bottomnav" aria-label="Navigasi admin">
+        <div class="nav-item ${active === "dasbor" ? "active" : ""}"><span class="nav-ico">📊</span><span>Dasbor</span></div>
+        <div class="nav-item ${active === "pesanan" ? "active" : ""}"><span class="nav-ico nav-badge" data-count="6">🧾</span><span>Pesanan</span></div>
+        <div class="nav-item ${active === "produk" ? "active" : ""}"><span class="nav-ico">🏷️</span><span>Produk</span></div>
+        <div class="nav-item ${active === "pengguna" ? "active" : ""}"><span class="nav-ico">👥</span><span>Pengguna</span></div>
+      </nav>`;
+
+    const screens = [
+      {
+        id: "u1", no: "U1", group: "user", tab: "Akses", title: "Ringkasan Akses & Paket",
+        subtitle: "Layar utama menu Langganan. Pengguna langsung melihat status akses aktif dan penawaran utama.",
+        notes: [
+          "Kartu akses aktif tampil paling atas: jenis akses, tanggal berakhir, dan tombol Perpanjang.",
+          "Paket langganan berdampingan dengan harga jelas; paket 90 hari menonjolkan penghematan.",
+          "Beli per kebutuhan (level/ujian) tetap tersedia satu ketukan dari sini.",
+          "Bottom nav 4 item dengan target sentuh besar; menu Langganan aktif."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="topline">
+              <div><div class="eyebrow">MSTech Masagi</div><h1 class="page-title">Akses Belajar</h1></div>
+              <div class="avatar">RP</div>
+            </div>
+            <div class="hero-card">
+              <div class="hero-top"><span class="hero-label">● AKSES AKTIF</span><span>✨</span></div>
+              <h2>Semua Level</h2>
+              <p>Berlaku sampai <b>21 Jan 2027</b> · 30 hari lagi</p>
+              <div class="hero-actions"><span class="hero-chip">8 level</span><span class="hero-chip">Semua ujian</span><span class="hero-chip">Video &amp; materi</span></div>
+              <button class="btn btn-white btn-sm" style="margin-top:12px">Perpanjang akses</button>
+            </div>
+            <div class="section-head"><h3>Paket langganan</h3><span class="link">Lihat semua</span></div>
+            <div class="plan-row">
+              <div class="plan-card">
+                <div class="plan-badge">Paling populer</div>
+                <div class="plan-name">All-Access</div>
+                <div class="plan-dur">30 hari</div>
+                <div class="price">Rp49.000</div>
+                <button class="btn btn-primary btn-sm btn-block">Pilih paket</button>
+              </div>
+              <div class="plan-card soft">
+                <div class="plan-name">All-Access</div>
+                <div class="plan-dur">90 hari</div>
+                <div class="price">Rp129.000</div>
+                <div class="save-note">Hemat Rp18.000</div>
+                <button class="btn btn-outline btn-sm btn-block">Pilih paket</button>
+              </div>
+            </div>
+            <div class="section-head" style="margin-top:16px"><h3>Beli per kebutuhan</h3></div>
+            <div class="mini-list">
+              <div class="mini-item"><div class="mini-ico">🌟</div><div class="mini-main"><b>Level TK1</b><span>4 pelajaran + latihan + ujian</span></div><div class="mini-price">Rp25.000</div><span class="chev">›</span></div>
+              <div class="mini-item"><div class="mini-ico">🏆</div><div class="mini-main"><b>Ujian Level TK2</b><span>Akses ujian · 30 hari</span></div><div class="mini-price">Rp15.000</div><span class="chev">›</span></div>
+            </div>
+          </div>
+          ${userNav("langganan")}`
+      },
+      {
+        id: "u2", no: "U2", group: "user", tab: "Katalog", title: "Katalog Produk",
+        subtitle: "Katalog semua produk yang bisa dibeli, dioptimalkan untuk pencarian dan pemindaian cepat di HP.",
+        notes: [
+          "Pencarian di atas dan chip kategori yang bisa digeser horizontal.",
+          "Kartu menampilkan tipe, cakupan ringkas, durasi, dan harga sebelum pengguna mengetuk.",
+          "Produk unggulan (all-access) mendapat penekanan visual tanpa mengganggu daftar level."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="topline">
+              <div><div class="eyebrow">Katalog</div><h1 class="page-title">Pilih Akses Belajar</h1></div>
+              <button class="icon-btn" aria-label="Cari">⌕</button>
+            </div>
+            <div class="search"><span>🔍</span><span>Cari level, pelajaran, atau ujian</span></div>
+            <div class="chips"><span class="chip active">Semua</span><span class="chip">Langganan</span><span class="chip">Level</span><span class="chip">Pelajaran</span><span class="chip">Ujian</span><span class="chip">Lainnya</span></div>
+            <div class="featured">
+              <div><span class="pill violet">LANGGANAN</span><h3>All-Access 30 hari</h3><p>Semua level, latihan, ujian, video &amp; materi.</p></div>
+              <div class="featured-price"><b>Rp49.000</b><button class="btn btn-primary btn-sm">Pilih</button></div>
+            </div>
+            <div class="section-row" style="margin-top:13px"><h3>Level</h3><span class="link">Lihat semua</span></div>
+            <div class="product-card">
+              <div class="row-between"><span class="pill indigo">LEVEL</span><span class="dur">Permanen</span></div>
+              <h4>TK1 — Mengenal Angka 1–5</h4><p>4 pelajaran · latihan · ujian level</p>
+              <div class="row-between"><div class="price sm">Rp25.000</div><button class="btn btn-outline btn-sm">Lihat detail</button></div>
+            </div>
+            <div class="product-card">
+              <div class="row-between"><span class="pill indigo">LEVEL</span><span class="dur">30 hari</span></div>
+              <h4>SD3 — Perkalian Jari 6–9</h4><p>3 pelajaran · latihan · ujian level</p>
+              <div class="row-between"><div class="price sm">Rp45.000</div><button class="btn btn-outline btn-sm">Lihat detail</button></div>
+            </div>
+            <div class="chips" style="margin-top:2px"><span class="chip">Pelajaran</span><span class="chip">Ujian</span><span class="chip">Video &amp; materi</span></div>
+          </div>
+          ${userNav("langganan")}`
+      },
+      {
+        id: "u3", no: "U3", group: "user", tab: "Belajar terkunci", title: "Belajar dengan Akses Sebagian",
+        subtitle: "Halaman level ketika pengguna hanya memiliki sebagian akses. Kunci selalu menjelaskan alasan dan jalan keluarnya.",
+        notes: [
+          "Pelajaran yang bisa dibuka tampil normal; yang terkunci memakai pola putus-putus dan label alasan.",
+          "Kartu harga lengket di bawah selalu terlihat tanpa menggeser daftar pelajaran.",
+          "Mengetuk pelajaran terkunci atau tombol Beli Akses membuka bottom sheet produk (U4).",
+          "Progres yang sudah dimiliki tetap terlihat meskipun ada pelajaran terkunci."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="appbar-inline"><span class="back">‹</span><b>Belajar</b><span class="link" style="margin-left:auto">TK1</span></div>
+            <div class="level-head">
+              <div class="level-emoji">🌟</div>
+              <div><div class="eyebrow">Level TK1</div><h1 class="page-title sm">Mengenal Angka 1–5</h1><p class="muted small" style="margin:2px 0 0">4 pelajaran · 1 ujian level</p></div>
+            </div>
+            <div class="progress-card"><div class="row-between small"><b style="font-weight:900">Progres belajar</b><span>1 / 4 selesai</span></div><div class="progress"><i style="width:25%"></i></div></div>
+            <div class="section-row"><h3>Pelajaran</h3><span class="muted small">2 terbuka</span></div>
+            <div class="lesson-item open"><div class="lesson-ico done">✓</div><div class="lesson-main"><b>1. Mengenal Angka 1 dan 2</b><span>Selesai · bisa dibuka kembali</span></div><span class="chev">›</span></div>
+            <div class="lesson-item open"><div class="lesson-ico">2</div><div class="lesson-main"><b>2. Mengenal Angka 3 dan 4</b><span>Bisa dipelajari</span></div><span class="chev">›</span></div>
+            <div class="lesson-item locked"><div class="lesson-ico">🔒</div><div class="lesson-main"><b>3. Mengenal Angka 5</b><span>Perlu akses level TK1</span></div><span class="mini-lock">Buka</span></div>
+            <div class="lesson-item locked"><div class="lesson-ico">🔒</div><div class="lesson-main"><b>4. Menghitung Benda 1–5</b><span>Perlu akses level TK1</span></div><span class="mini-lock">Buka</span></div>
+            <div class="lesson-item locked"><div class="lesson-ico">🏆</div><div class="lesson-main"><b>Ujian Level TK1</b><span>Perlu akses level atau ujian</span></div><span class="mini-lock">Buka</span></div>
+          </div>
+          <div class="sticky-cta">
+            <div class="sticky-info"><span class="eyebrow">BUKA SEMUA ISI TK1</span><b>Rp25.000 <span class="dur">· permanen</span></b></div>
+            <button class="btn btn-primary">Beli Akses <span>›</span></button>
+            <div class="microcopy">Sudah punya akses dari admin? Kunci akan terbuka otomatis.</div>
+          </div>`
+      },
+      {
+        id: "u4", no: "U4", group: "user", tab: "Checkout", title: "Bottom Sheet Produk & Checkout",
+        subtitle: "Detail produk muncul sebagai bottom sheet di atas halaman belajar, sehingga pengguna tidak kehilangan konteks.",
+        notes: [
+          "Satu tombol primer lebar penuh: Buat Pesanan & Bayar.",
+          "Cakupan, durasi, harga, dan total diulang dalam bahasa manusia sebelum membeli.",
+          "Info transfer manual dijelaskan singkat; tidak ada biaya tersembunyi.",
+          "Sheet dapat ditutup dengan tombol X, geser ke bawah, atau tombol back."
+        ],
+        html: `${sb}
+          <div class="underlay">
+            <div class="appbar-inline" style="padding:10px 16px 8px"><span class="back">‹</span><b>TK1 — Mengenal Angka</b></div>
+            <div class="dim-content">
+              <div class="skeleton-line w60"></div><div class="skeleton-line w40"></div>
+              <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+            </div>
+          </div>
+          <div class="sheet-backdrop"></div>
+          <div class="sheet">
+            <div class="drag-handle"></div>
+            <div class="row-between">
+              <div><span class="pill indigo">LEVEL · PERMANEN</span><h2 class="sheet-title">Akses Level TK1</h2></div>
+              <button class="icon-btn" aria-label="Tutup">✕</button>
+            </div>
+            <div class="sheet-price">Rp25.000 <span>sekali bayar</span></div>
+            <div class="divider"></div>
+            <div class="sheet-label">Yang kamu dapat</div>
+            <ul class="check-list">
+              <li><span>✓</span> 4 pelajaran TK1 terbuka selamanya</li>
+              <li><span>✓</span> Semua latihan &amp; ujian level TK1</li>
+              <li><span>✓</span> Progres dan badge tetap tersimpan</li>
+            </ul>
+            <div class="info-box"><span class="ib-ico">🏦</span><div><b>Bayar lewat transfer bank</b><span>Unggah bukti bayar, lalu admin memverifikasi.</span></div></div>
+            <div class="total-row"><span>Total bayar</span><b>Rp25.000</b></div>
+            <button class="btn btn-primary btn-block">Buat Pesanan &amp; Bayar</button>
+            <div class="microcopy center" style="margin-top:6px">Tidak ada biaya tersembunyi. Harga dalam Rupiah.</div>
+          </div>`
+      },
+      {
+        id: "u5", no: "U5", group: "user", tab: "Bayar & unggah", title: "Instruksi Transfer & Unggah Bukti",
+        subtitle: "Semua yang dibutuhkan untuk membayar dan mengirim bukti ada dalam satu layar yang bisa diselesaikan dengan satu tangan.",
+        notes: [
+          "Nomor pesanan, total, dan batas waktu tampil sebelum daftar rekening.",
+          "Setiap rekening punya tombol Salin; nominal juga bisa disalin.",
+          "Area unggah bukti besar, mendukung kamera/galeri, dengan format dan ukuran yang jelas.",
+          "Tombol utama berada di bawah dalam jangkauan jempol."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="appbar-inline"><span class="back">‹</span><b>Pembayaran</b><span class="help">?</span></div>
+            <div class="stepper">
+              <div class="step done"><i>✓</i><span>Pesan</span></div><div class="step-line done"></div>
+              <div class="step active"><i>2</i><span>Bayar</span></div><div class="step-line"></div>
+              <div class="step"><i>3</i><span>Verifikasi</span></div>
+            </div>
+            <div class="pay-card">
+              <div class="row-between"><span class="muted small">No. pesanan</span><span class="pill amber">Menunggu pembayaran</span></div>
+              <div class="order-no">MSG-261222-7K4Q9A <span>⧉</span></div>
+              <div class="countdown">⏱ Selesaikan sebelum <b>23 Des, 20.35 WIB</b></div>
+              <div class="amount-line"><span>Total transfer</span><span class="amount">Rp25.000 <span>⧉</span></span></div>
+            </div>
+            <div class="section-label">Transfer ke salah satu rekening</div>
+            <div class="bank-card"><div class="bank-logo bca">BCA</div><div class="bank-main"><b>1234567890</b><span>a.n. PT Menara Sains dan Teknologi</span></div><button class="copy-btn">Salin</button></div>
+            <div class="bank-card compact"><div class="bank-logo mandiri">MDR</div><div class="bank-main"><b>9876543210</b><span>a.n. PT Menara Sains dan Teknologi</span></div><button class="copy-btn">Salin</button></div>
+            <div class="note-line">Tulis nomor pesanan di berita transfer agar mudah dicek admin.</div>
+            <div class="section-label">Sudah transfer? Unggah bukti bayar</div>
+            <div class="upload-box"><div class="upload-ico">📷</div><div><b>Ambil foto / pilih dari galeri</b><span>JPG, PNG, WebP, atau PDF · maks. 5 MB</span></div></div>
+            <div class="input-fake"><span>Nama pengirim (opsional)</span></div>
+            <button class="btn btn-primary btn-block">Kirim Bukti Pembayaran</button>
+            <div class="microcopy center" style="margin-top:6px">Status akan menjadi “Sedang diverifikasi”.</div>
+          </div>`
+      },
+      {
+        id: "u6", no: "U6", group: "user", tab: "Status", title: "Status Menunggu Verifikasi",
+        subtitle: "Halaman detail pesanan setelah bukti dikirim. Pengguna tahu posisi pesanannya dan langkah berikutnya.",
+        notes: [
+          "Judul status berwarna hangat + ikon jam; tidak hanya mengandalkan warna.",
+          "Linimasa vertikal menunjukkan langkah yang sudah dan belum selesai.",
+          "Ringkasan produk, total, dan bukti yang diunggah tetap terlihat.",
+          "Tombol Ganti bukti tersedia sebelum admin menyetujui."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="appbar-inline"><span class="back">‹</span><b>Detail Pesanan</b><span class="help">?</span></div>
+            <div class="status-hero amber">
+              <div class="status-emoji">⏳</div>
+              <div><div class="eyebrow" style="color:#b45309">SEDANG DIVERIFIKASI</div><h2>Admin sedang memeriksa buktimu</h2><p>Kamu tidak perlu membayar lagi. Akses aktif otomatis setelah disetujui.</p></div>
+            </div>
+            <div class="card" style="background:#fff;border:1px solid #e2e7f4;border-radius:16px;padding:11px 12px;margin:10px 0">
+              <div class="row-between"><span class="muted small">No. pesanan</span><b style="font-family:ui-monospace,Menlo,monospace;font-size:11px">MSG-261222-7K4Q9A</b></div>
+              <div class="divider"></div>
+              <div class="row-between" style="font-size:11px;font-weight:800"><span>Akses Level TK1</span><b>Rp25.000</b></div>
+              <div class="row-between small muted" style="margin-top:4px"><span>Transfer bank</span><span>Bukti dikirim 20.42 WIB</span></div>
+            </div>
+            <div class="section-label">Perjalanan pesananmu</div>
+            <div class="timeline">
+              <div class="tl done"><i>✓</i><div><b>Pesanan dibuat</b><span>22 Des, 20.35 WIB</span></div></div>
+              <div class="tl done"><i>✓</i><div><b>Bukti bayar diunggah</b><span>22 Des, 20.42 WIB</span></div></div>
+              <div class="tl current"><i>●</i><div><b>Sedang diverifikasi admin</b><span>Biasanya diproses pada jam kerja</span></div></div>
+              <div class="tl pending"><i>4</i><div><b>Akses aktif</b><span>Menunggu persetujuan</span></div></div>
+            </div>
+            <div class="proof-row"><div class="proof-thumb">🧾</div><div class="proof-main"><b>bukti-transfer.jpg</b><span>Ditampilkan di halaman ini</span></div><span class="link">Lihat</span></div>
+            <button class="btn btn-outline btn-block">Ganti bukti bayar</button>
+            <div class="microcopy center" style="margin-top:7px">Ada kendala? Hubungi admin di jam kerja.</div>
+          </div>`
+      },
+      {
+        id: "u7", no: "U7", group: "user", tab: "Riwayat", title: "Pesanan Saya — Termasuk yang Ditolak",
+        subtitle: "Riwayat pesanan menjadi pusat tindakan pengguna: status, alasan penolakan, dan tombol unggah ulang.",
+        notes: [
+          "Status ditampilkan sebagai label teks + warna (ditolak, menunggu, disetujui).",
+          "Alasan penolakan disalin dari admin ke dalam kotak merah yang mudah dibaca.",
+          "Tombol Unggah Ulang Bukti langsung mengarah ke form unggah untuk pesanan yang sama.",
+          "Pesanan disetujui menawarkan langkah berikutnya: Mulai Ujian / Mulai Belajar."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="topline">
+              <div><div class="eyebrow">Akun saya</div><h1 class="page-title">Pesanan Saya</h1></div>
+              <button class="icon-btn" aria-label="Bantuan">?</button>
+            </div>
+            <div class="chips" style="margin-bottom:8px"><span class="chip active">Semua</span><span class="chip">Perlu tindakan (1)</span><span class="chip">Menunggu (1)</span><span class="chip">Selesai</span></div>
+            <div class="order-card rejected">
+              <div class="row-between"><div><span class="pill red">DITOLAK</span><h4>Akses Level TK1</h4></div><b>Rp25.000</b></div>
+              <div class="order-meta">MSG-261221-4T8B2C · 21 Des 2026</div>
+              <div class="reject-box"><b>Alasan penolakan</b><span>Nominal transfer Rp24.000, seharusnya Rp25.000.</span></div>
+              <button class="btn btn-primary btn-sm btn-block">Unggah Ulang Bukti</button>
+            </div>
+            <div class="order-card">
+              <div class="row-between"><div><span class="pill amber">MENUNGGU VERIFIKASI</span><h4>All-Access 30 hari</h4></div><b>Rp49.000</b></div>
+              <div class="order-meta">MSG-261222-7K4Q9A · hari ini</div>
+              <div class="row-between small"><span>Bukti sudah dikirim</span><span class="link">Lihat status ›</span></div>
+            </div>
+            <div class="order-card approved">
+              <div class="row-between"><div><span class="pill green">DISETUJUI</span><h4>Ujian Level SD2</h4></div><b>Rp15.000</b></div>
+              <div class="order-meta">Aktif sampai 21 Jan 2027</div>
+              <button class="btn btn-outline btn-sm btn-block">Mulai Ujian</button>
+            </div>
+          </div>
+          ${userNav("profil")}`
+      },
+      {
+        id: "a1", no: "A1", group: "admin", tab: "Verifikasi", title: "Antrean Verifikasi Pembayaran",
+        subtitle: "Admin langsung melihat pekerjaan yang menunggu, diurutkan dari bukti yang paling lama.",
+        notes: [
+          "Ringkasan angka di atas: menunggu, disetujui hari ini, ditolak.",
+          "Antrean diurutkan dari waktu unggah bukti paling lama agar tidak ada yang terlewat.",
+          "Setiap kartu memuat pengguna, produk, total, umur bukti, dan satu tombol Periksa.",
+          "Badge jumlah di bottom nav selalu terlihat dari menu admin lain."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="topline">
+              <div><div class="eyebrow admin">ADMIN · PEMBAYARAN</div><h1 class="page-title">Verifikasi</h1></div>
+              <div class="badge-bell">🔔<i>6</i></div>
+            </div>
+            <div class="summary-strip">
+              <div><b>6</b><span>Menunggu</span></div><div><b>12</b><span>Disetujui hari ini</span></div><div><b>1</b><span>Ditolak</span></div>
+            </div>
+            <div class="chips"><span class="chip active">Perlu dicek (6)</span><span class="chip">Disetujui</span><span class="chip">Ditolak</span><span class="chip">Semua</span></div>
+            <div class="section-row"><h3>Antrean tertua dulu</h3><span class="link">Terlama ⌄</span></div>
+            <div class="verify-card">
+              <div class="row-between"><div class="user-line"><div class="avatar sm">RP</div><div><b>Rina Putri</b><span>rina@email.com</span></div></div><span class="pill amber">BARU</span></div>
+              <div class="verify-prod"><span>Akses Level TK1</span><b>Rp25.000</b></div>
+              <div class="row-between"><span class="muted small">🧾 Bukti diunggah · 12 mnt lalu</span><button class="btn btn-primary btn-xs">Periksa</button></div>
+            </div>
+            <div class="verify-card">
+              <div class="row-between"><div class="user-line"><div class="avatar sm" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)">BS</div><div><b>Budi Santoso</b><span>budi.s@email.com</span></div></div><span class="pill gray">26 mnt</span></div>
+              <div class="verify-prod"><span>All-Access 30 hari</span><b>Rp49.000</b></div>
+              <div class="row-between"><span class="muted small">🧾 Bukti diunggah · 26 mnt lalu</span><button class="btn btn-outline btn-xs">Periksa</button></div>
+            </div>
+            <div class="verify-card">
+              <div class="row-between"><div class="user-line"><div class="avatar sm" style="background:linear-gradient(135deg,#f59e0b,#ea580c)">SA</div><div><b>Siti Aminah</b><span>siti.a@email.com</span></div></div><span class="pill gray">41 mnt</span></div>
+              <div class="verify-prod"><span>Ujian Level SD3</span><b>Rp20.000</b></div>
+              <div class="row-between"><span class="muted small">🧾 Bukti diunggah · 41 mnt lalu</span><button class="btn btn-outline btn-xs">Periksa</button></div>
+            </div>
+          </div>
+          ${adminNav("pesanan")}`
+      },
+      {
+        id: "a2", no: "A2", group: "admin", tab: "Detail verifikasi", title: "Periksa Bukti & Putuskan",
+        subtitle: "Detail verifikasi admin di HP: bukti bisa diperbesar, daftar cek singkat, lalu Setujui atau Tolak.",
+        notes: [
+          "Bukti transfer ditampilkan besar dan dapat diketuk untuk zoom.",
+          "Checklist membantu admin mencocokkan nominal, rekening, dan nama pengirim.",
+          "Tombol Setujui dan Tolak berdampingan di bagian bawah; Tolak mewajibkan alasan.",
+          "Keputusan admin langsung membuat akses aktif tanpa langkah tambahan."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="appbar-inline"><span class="back">‹</span><b>Periksa Pembayaran</b><span class="pill amber" style="margin-left:auto">MENUNGGU</span></div>
+            <div class="card buyer-card" style="background:#fff;border:1px solid #e2e7f4;border-radius:16px">
+              <div class="row-between"><div class="user-line"><div class="avatar sm">RP</div><div><b>Rina Putri</b><span>rina@email.com · ID #1042</span></div></div><span class="link">Riwayat</span></div>
+              <div class="divider"></div>
+              <div class="row-between" style="font-size:11px;font-weight:800"><span>Akses Level TK1</span><b>Rp25.000</b></div>
+              <div class="row-between small muted" style="margin-top:4px"><span>MSG-261222-7K4Q9A</span><span>22 Des, 20.42 WIB</span></div>
+            </div>
+            <div class="section-label">Bukti transfer <span class="muted normal" style="font-size:9px;font-weight:700">ketuk untuk memperbesar</span></div>
+            <div class="proof-preview">
+              <div class="receipt">
+                <div class="receipt-head">BUKTI TRANSFER</div>
+                <div class="receipt-amount">Rp25.000</div>
+                <div class="receipt-row"><span>Tujuan</span><b>BCA · 1234567890</b></div>
+                <div class="receipt-row"><span>Pengirim</span><b>Rina P.</b></div>
+                <div class="receipt-row"><span>Waktu</span><b>22/12/2026 20.42</b></div>
+                <div class="receipt-stamp">BERHASIL</div>
+              </div>
+              <div class="zoom-hint">🔍 Perbesar</div>
+            </div>
+            <div class="checklist"><label><span class="tick">✓</span> Nominal sesuai</label><label><span class="tick">✓</span> Rekening tujuan benar</label><label><span class="tick">✓</span> Nama pengirim sesuai</label></div>
+            <div class="input-fake textarea">Catatan untuk pengguna (wajib jika menolak)</div>
+            <div class="admin-actions"><button class="btn btn-danger-outline">Tolak</button><button class="btn btn-green">Setujui</button></div>
+          </div>`
+      },
+      {
+        id: "a3", no: "A3", group: "admin", tab: "Produk & harga", title: "Admin Mengatur Produk & Harga",
+        subtitle: "Katalog admin mobile: toggle aktif, edit produk, dan pintasan Atur Harga dari konten.",
+        notes: [
+          "Daftar produk memuat tipe, cakupan, durasi, harga, dan switch aktif/nonaktif.",
+          "Tombol + Produk selalu terlihat; Edit membuka form lengkap produk.",
+          "Bagian Atur cepat dari konten memungkinkan admin menetapkan harga level tanpa membuat produk dari nol.",
+          "Harga adalah contoh; admin bebas menentukan harga tiap produk."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="topline">
+              <div><div class="eyebrow admin">ADMIN · KATALOG</div><h1 class="page-title">Produk &amp; Harga</h1></div>
+              <button class="btn btn-primary btn-sm" style="flex:none">+ Produk</button>
+            </div>
+            <div class="search"><span>🔎</span><span>Cari produk...</span></div>
+            <div class="chips" style="margin-bottom:8px"><span class="chip active">Semua</span><span class="chip">Langganan</span><span class="chip">Level</span><span class="chip">Ujian</span><span class="chip">Nonaktif</span></div>
+            <div class="admin-product">
+              <div class="row-between"><div><span class="pill violet">ALL-ACCESS</span><h4>All-Access 30 hari</h4></div><span class="switch on"></span></div>
+              <div class="row-between"><span class="muted small">Semua konten · 30 hari</span><div><b>Rp49.000</b><span class="edit-link">Edit</span></div></div>
+            </div>
+            <div class="admin-product">
+              <div class="row-between"><div><span class="pill indigo">LEVEL</span><h4>Level TK1 — Mengenal Angka</h4></div><span class="switch on"></span></div>
+              <div class="row-between"><span class="muted small">4 pelajaran + latihan + ujian</span><div><b>Rp25.000</b><span class="edit-link">Edit</span></div></div>
+            </div>
+            <div class="admin-product">
+              <div class="row-between"><div><span class="pill gray">UJIAN</span><h4>Ujian Level TK2</h4></div><span class="switch"></span></div>
+              <div class="row-between"><span class="muted small">Akses ujian · 30 hari · nonaktif</span><div><b>Rp15.000</b><span class="edit-link">Edit</span></div></div>
+            </div>
+            <div class="section-row" style="margin-top:12px"><h3>Atur cepat dari konten</h3></div>
+            <div class="quick-price"><span>🌟 TK1 — Mengenal Angka</span><b>Rp25.000</b><span class="edit-link">Atur</span></div>
+            <div class="quick-price"><span>🌟 TK2 — Mengenal Angka 6–10</span><span class="pill gray">Belum diatur</span><span class="edit-link">Atur</span></div>
+            <div class="quick-price"><span>✨ SD3 — Perkalian Jari</span><b>Rp45.000</b><span class="edit-link">Atur</span></div>
+          </div>
+          ${adminNav("produk")}`
+      },
+      {
+        id: "a4", no: "A4", group: "admin", tab: "Beri akses", title: "Admin Memberi Enrollment Manual",
+        subtitle: "Form singkat untuk memberi akses tanpa pesanan: pilih pengguna, produk atau konten, lalu atur masa aktif.",
+        notes: [
+          "Tiga langkah bernomor jelas: pengguna → akses → masa aktif.",
+          "Admin dapat memilih produk atau konten tertentu; durasi mengikuti produk dan bisa diganti/permanen.",
+          "Info hijau menegaskan akses langsung aktif tanpa membuat pesanan atau bukti bayar.",
+          "Catatan internal tercatat; akses dapat dicabut kapan saja dari profil pengguna."
+        ],
+        html: `${sb}
+          <div class="screen-content">
+            <div class="appbar-inline"><span class="back">‹</span><b>Beri Akses Manual</b><span class="link" style="margin-left:auto">Batal</span></div>
+            <div class="step-label"><i>1</i> Pilih pengguna</div>
+            <div class="selected-user">
+              <div class="avatar sm">RP</div>
+              <div><b>Rina Putri</b><span>rina@email.com</span></div>
+              <span class="link">Ganti</span>
+            </div>
+            <div class="step-label"><i>2</i> Pilih akses</div>
+            <div class="seg-control"><button class="active">Produk</button><button>Konten tertentu</button></div>
+            <div class="select-card"><div><b>Akses Level TK1</b><span>4 pelajaran · latihan · ujian</span></div><span class="chev">⌄</span></div>
+            <div class="step-label"><i>3</i> Atur masa aktif</div>
+            <div class="field-row">
+              <div class="field-box"><span>Mulai</span><b>Sekarang</b></div>
+              <div class="field-box"><span>Durasi</span><b>30 hari ⌄</b></div>
+            </div>
+            <div class="perm-line"><span class="checkbox"></span> Jadikan permanen</div>
+            <div class="field-box note-field"><span>Catatan internal (opsional)</span><b>Siswa sekolah mitra · batch Des</b></div>
+            <div class="info-box green-info"><span class="ib-ico">✅</span><div><b>Akses langsung aktif setelah disimpan</b><span>Tidak membuat pesanan atau bukti bayar. Sumber: admin grant.</span></div></div>
+            <button class="btn btn-primary btn-block" style="margin-top:10px">Berikan Akses</button>
+            <div class="microcopy center" style="margin-top:6px">Akses bisa dicabut kapan saja dari profil pengguna.</div>
+          </div>`
+      }
+    ];
+
+    const tabsEl = document.getElementById("tabs");
+    const stageEl = document.getElementById("stage");
+    const notesTitle = document.getElementById("notesTitle");
+    const notesDesc = document.getElementById("notesDesc");
+    const notesList = document.getElementById("notesList");
+    const viewAllBtn = document.getElementById("viewAllBtn");
+    const overviewIntro = document.getElementById("overviewIntro");
+    const params = new URLSearchParams(window.location.search);
+
+    let viewAll = params.get("view") === "all";
+    let groupFilter = params.get("group");
+    if (groupFilter !== "user" && groupFilter !== "admin") groupFilter = null;
+    let current = params.get("screen") || "u1";
+    if (!screens.some(s => s.id === current)) current = "u1";
+
+    stageEl.innerHTML = screens.map(s => `
+      <div class="phone-wrap" data-screen="${s.id}" data-group="${s.group}">
+        <div class="phone-caption"><span class="cap-no">${s.no}</span><div><strong>${s.title}</strong><span>${s.group === "user" ? "Tampilan pengguna" : "Tampilan admin"} · ${s.tab}</span></div></div>
+        <div class="phone"><div class="phone-screen">${s.html}</div></div>
+      </div>`).join("");
+
+    tabsEl.innerHTML = `
+      <span class="group-label">Pengguna</span>
+      ${screens.filter(s => s.group === "user").map(s => `<button type="button" class="tab-btn" data-tab="${s.id}">${s.no} · ${s.tab}</button>`).join("")}
+      <span class="group-label">Admin</span>
+      ${screens.filter(s => s.group === "admin").map(s => `<button type="button" class="tab-btn" data-tab="${s.id}">${s.no} · ${s.tab}</button>`).join("")}`;
+
+    function applyState() {
+      document.body.classList.toggle("overview", viewAll);
+      tabsEl.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", !viewAll && btn.dataset.tab === current);
+      });
+      stageEl.querySelectorAll(".phone-wrap").forEach(el => {
+        const groupMatches = !groupFilter || el.dataset.group === groupFilter;
+        const visible = viewAll ? groupMatches : el.dataset.screen === current;
+        el.style.display = visible ? "flex" : "none";
+        el.classList.toggle("is-active", el.dataset.screen === current);
+      });
+      if (viewAll) {
+        const groupName = groupFilter === "admin" ? "Admin" : groupFilter === "user" ? "Pengguna" : "Pengguna & Admin";
+        const count = screens.filter(s => !groupFilter || s.group === groupFilter).length;
+        overviewIntro.innerHTML = `<h1>Mockup mobile — ${groupName}</h1><p>${count} layar rancangan alur langganan MSTech Masagi. Harga, nama, nomor rekening, nomor pesanan, dan tanggal hanyalah contoh.</p>`;
+        viewAllBtn.textContent = "Kembali ke satu layar";
+      } else {
+        const s = screens.find(x => x.id === current) || screens[0];
+        notesTitle.textContent = s.title;
+        notesDesc.textContent = s.subtitle;
+        notesList.innerHTML = s.notes.map(n => `<li>${n}</li>`).join("");
+        viewAllBtn.textContent = "Tampilkan semua layar";
+      }
+    }
+
+    tabsEl.addEventListener("click", (event) => {
+      const btn = event.target.closest(".tab-btn");
+      if (!btn) return;
+      current = btn.dataset.tab;
+      viewAll = false;
+      groupFilter = null;
+      applyState();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    viewAllBtn.addEventListener("click", () => {
+      viewAll = !viewAll;
+      groupFilter = null;
+      applyState();
+      window.scrollTo({ top: 0 });
+    });
+
+    applyState();
+  </script>
+</body>
+</html>

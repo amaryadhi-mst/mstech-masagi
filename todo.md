@@ -112,3 +112,14 @@
 - [x] Progres total pelajaran dihitung dari data aktif; Dashboard menampilkan kode level saat ini dengan benar
 - [x] Placeholder analytics yang tidak dikonfigurasi tidak lagi ikut ke build produksi
 - [x] Test regresi ditambah (38 test lulus), type-check dan build produksi lulus
+
+## Backend Langganan, Enrollment & Verifikasi Transfer
+- [x] Skema Drizzle 9 tabel billing + migrasi `0002_billing.sql`, `0003_billing_indexes.sql`
+- [x] Katalog produk publik & manajemen produk/harga/cakupan oleh admin
+- [x] Access resolver: level/pelajaran/ujian/konten, staff bypass, konten gratis sampai dijual
+- [x] Enrollment manual admin: produk/konten, jadwal, durasi/permanen, perpanjangan, revoke beralasan
+- [x] Pesanan transfer manual: snapshot harga/cakupan, resume pending, expiry, cancel, bukti privat
+- [x] Verifikasi admin: antrean terlama, reject beralasan, approve idempoten + enrollment otomatis
+- [x] REST upload bukti multipart & pengambilan bukti privat (pemilik/admin)
+- [x] Penegakan akses di endpoint level, latihan, ujian, progres, video, materi, dan konten lain
+- [x] 20 test billing baru; total 58 test lulus; type-check & build produksi lulus

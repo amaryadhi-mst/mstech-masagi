@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -9,7 +10,7 @@ import {
   getAllBadges, getUserBadges,
   getUserByOpenId, getAllUsers, updateUserRole,
   submitExerciseAttempt, submitAssessment, completeLesson,
-  getDb,
+  getDb, getExerciseById,
 } from "./db";
 import {
   videos, extraExercises, otherSubjectMaterials,
@@ -20,6 +21,8 @@ import { eq, and, desc, asc } from "drizzle-orm";
 import { normalizeOptionList, toStudentExercise } from "@shared/exercises";
 import { canManageContent } from "@shared/roles";
 import { createMaterialViewToken } from "./materialToken";
+import { billingRouter } from "./billing/router";
+import { getBillingServiceOrNull } from "./billing/index";
 
 /**
  * Validate multiple-choice options before storing them. An empty option list
@@ -35,8 +38,45 @@ function validateStoredOptions(options: number[] | null | undefined, correctAnsw
   return unique;
 }
 
+const ACCESS_REQUIRED_MESSAGE =
+  "Akses diperlukan. Silakan beli produk atau hubungi admin.";
+
+async function assertBillingAccess(
+  user: { id: number; role: string; name?: string | null; email?: string | null } | null,
+  resourceType: "level" | "lesson" | "assessment" | "video" | "material" | "extra_exercise" | "other_subject" | "teacher_exercise",
+  resourceId: number,
+  parentLevelId?: number,
+) {
+  const billing = await getBillingServiceOrNull();
+  if (!billing) return;
+  const access = await billing.checkAccess(user, {
+    resourceType,
+    resourceId,
+    parentLevelId,
+  });
+  if (!access.allowed) {
+    throw new TRPCError({ code: "FORBIDDEN", message: ACCESS_REQUIRED_MESSAGE });
+  }
+}
+
+async function filterAllowedResources<T extends { id: number }>(
+  user: { id: number; role: string; name?: string | null; email?: string | null } | null,
+  resourceType: "video" | "material" | "extra_exercise" | "other_subject" | "teacher_exercise",
+  rows: T[],
+): Promise<T[]> {
+  if (rows.length === 0) return rows;
+  const billing = await getBillingServiceOrNull();
+  if (!billing) return rows;
+  const results = await billing.checkMany(
+    user,
+    rows.map(row => ({ resourceType, resourceId: row.id })),
+  );
+  return rows.filter((_, index) => results[index]?.allowed);
+}
+
 export const appRouter = router({
   system: systemRouter,
+  billing: billingRouter,
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -65,11 +105,46 @@ export const appRouter = router({
 
   // ─── LEVELS ──────────────────────────────────────────────────────────────
   levels: router({
-    list: publicProcedure.query(async () => getAllLevels()),
-    getById: publicProcedure.input(z.object({ id: z.number() })).query(async ({ input }) => {
+    list: publicProcedure.query(async ({ ctx }) => {
+      const rows = await getAllLevels();
+      const billing = await getBillingServiceOrNull();
+      if (!billing || rows.length === 0) return rows;
+      const access = await billing.checkMany(
+        ctx.user,
+        rows.map(level => ({ resourceType: "level" as const, resourceId: level.id })),
+      );
+      return rows.map((level, index) => ({ ...level, access: access[index] }));
+    }),
+    getById: publicProcedure.input(z.object({ id: z.number() })).query(async ({ ctx, input }) => {
       const level = await getLevelById(input.id);
       if (!level) throw new Error("Level not found");
-      return level;
+      const billing = await getBillingServiceOrNull();
+      if (!billing) return level;
+      const checks = [
+        { resourceType: "level" as const, resourceId: level.id },
+        ...level.lessons.map(lesson => ({
+          resourceType: "lesson" as const,
+          resourceId: lesson.id,
+          parentLevelId: level.id,
+        })),
+      ];
+      const results = await billing.checkMany(ctx.user, checks);
+      const accessByKey = new Map(
+        results.map(result => [`${result.resourceType}:${result.resourceId}`, result]),
+      );
+      return {
+        ...level,
+        access: accessByKey.get(`level:${level.id}`)!,
+        lessons: level.lessons.map(lesson => {
+          const access = accessByKey.get(`lesson:${lesson.id}`)!;
+          return {
+            ...lesson,
+            content: access.allowed ? lesson.content : null,
+            locked: !access.allowed,
+            access,
+          };
+        }),
+      };
     }),
   }),
 
@@ -77,8 +152,14 @@ export const appRouter = router({
   exercises: router({
     getByLevel: publicProcedure
       .input(z.object({ levelId: z.number(), isAssessment: z.boolean().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
         const rows = await getExercisesByLevel(input.levelId, input.isAssessment ?? false);
+        if (rows.length === 0) return [];
+        await assertBillingAccess(
+          ctx.user,
+          input.isAssessment ? "assessment" : "level",
+          input.levelId,
+        );
         // Never send the answer key to the browser for student-facing lists.
         return rows.map(toStudentExercise);
       }),
@@ -90,6 +171,10 @@ export const appRouter = router({
         timeSpentMs: z.number().min(0).max(86_400_000).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        const exercise = await getExerciseById(input.exerciseId);
+        if (exercise && !exercise.isAssessment) {
+          await assertBillingAccess(ctx.user, "level", exercise.levelId);
+        }
         const result = await submitExerciseAttempt({
           userId: ctx.user.id,
           exerciseId: input.exerciseId,
@@ -122,6 +207,7 @@ export const appRouter = router({
     completeLesson: protectedProcedure
       .input(z.object({ lessonId: z.number() }))
       .mutation(async ({ ctx, input }) => {
+        await assertBillingAccess(ctx.user, "lesson", input.lessonId);
         return completeLesson(ctx.user.id, input.lessonId);
       }),
 
@@ -137,8 +223,11 @@ export const appRouter = router({
   assessment: router({
     getQuestions: protectedProcedure
       .input(z.object({ levelId: z.number() }))
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
         const rows = await getExercisesByLevel(input.levelId, true);
+        if (rows.length > 0) {
+          await assertBillingAccess(ctx.user, "assessment", input.levelId);
+        }
         return rows.map(toStudentExercise);
       }),
 
@@ -148,6 +237,7 @@ export const appRouter = router({
         answers: z.array(z.object({ exerciseId: z.number(), userAnswer: z.number() })),
       }))
       .mutation(async ({ ctx, input }) => {
+        await assertBillingAccess(ctx.user, "assessment", input.levelId);
         return submitAssessment(ctx.user.id, input.levelId, input.answers);
       }),
   }),
@@ -162,7 +252,7 @@ export const appRouter = router({
   videos: router({
     list: publicProcedure
       .input(z.object({ search: z.string().optional(), category: z.string().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) return [];
         let results = await db.select().from(videos).where(eq(videos.isActive, true)).orderBy(desc(videos.createdAt));
@@ -171,7 +261,7 @@ export const appRouter = router({
           const s = input.search.toLowerCase();
           results = results.filter(v => v.title.toLowerCase().includes(s));
         }
-        return results;
+        return filterAllowedResources(ctx.user, "video", results);
       }),
     add: protectedProcedure
       .input(z.object({ title: z.string().min(1), description: z.string().optional(), youtubeUrl: z.string(), category: z.string(), level: z.string().optional() }))
@@ -197,13 +287,13 @@ export const appRouter = router({
   extraExercises: router({
     list: publicProcedure
       .input(z.object({ subject: z.string().optional(), level: z.string().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) return [];
         let results = await db.select().from(extraExercises).where(eq(extraExercises.isActive, true));
         if (input.subject && input.subject !== "Semua") results = results.filter(e => e.subject === input.subject);
         if (input.level && input.level !== "Semua") results = results.filter(e => e.level === input.level);
-        return results;
+        return filterAllowedResources(ctx.user, "extra_exercise", results);
       }),
   }),
 
@@ -211,12 +301,12 @@ export const appRouter = router({
   otherSubjects: router({
     list: publicProcedure
       .input(z.object({ subject: z.string().optional() }))
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) return [];
         let results = await db.select().from(otherSubjectMaterials).where(eq(otherSubjectMaterials.isActive, true));
         if (input.subject && input.subject !== "Semua") results = results.filter(m => m.subject === input.subject);
-        return results;
+        return filterAllowedResources(ctx.user, "other_subject", results);
       }),
   }),
 
@@ -529,6 +619,7 @@ export const appRouter = router({
             eq(teacherMaterials.status, "approved"),
           ));
         if (!rows.length) throw new Error('Material not found');
+        await assertBillingAccess(ctx.user, "material", input.id);
         const { token } = createMaterialViewToken(input.id, ctx.user.id);
         return { token, fileType: rows[0].fileType };
       }),
@@ -537,7 +628,7 @@ export const appRouter = router({
         subject: z.string().optional(),
         gradeLevel: z.string().optional(),
       }).optional())
-      .query(async ({ input }) => {
+      .query(async ({ ctx, input }) => {
         const db = await getDb();
         if (!db) return [];
         let query = db.select({
@@ -552,7 +643,7 @@ export const appRouter = router({
         }).from(teacherMaterials)
           .where(and(eq(teacherMaterials.isActive, true), eq(teacherMaterials.status, "approved")));
         const rows = await query.orderBy(desc(teacherMaterials.createdAt));
-        return rows;
+        return filterAllowedResources(ctx.user, "material", rows);
       }),
   }),
 
